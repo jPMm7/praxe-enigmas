@@ -13,7 +13,8 @@ const ENIGMAS = {
     flatBetaTolerance: 6.0,
     lockDurationMs: 3000,
     clueCoords: "41°10'39.1\"N 8°35'44.9\"W",
-    clueMoovitUrl: "https://www.moovit.com/?to=41.177528%2C%20-8.595806&tll=41.177528_-8.595806&lang=pt",
+    clueMoovitUrl: "moovit://directions?dest_lat=41.177528&dest_lon=-8.595806&dest_name=41.177528%2C%20-8.595806&partner_id=PraxeEnigmas",
+    clueMoovitWebFallback: "https://www.moovit.com/?to=41.177528%2C%20-8.595806&tll=41.177528_-8.595806&lang=pt",
     clue: "Dirige-te a estas coordenadas exatas para encontrar o próximo enigma."
   },
   enigma2: {
@@ -529,6 +530,15 @@ ui.btnCopyCoords1.addEventListener("click", async function () {
   } catch (err) {
     ui.btnCopyCoords1.textContent = "Seleciona as coordenadas acima";
   }
+});
+
+ui.btnClue1Moovit.addEventListener("click", function () {
+  const startTime = Date.now();
+  setTimeout(function () {
+    if (!document.hidden && Date.now() - startTime < 2500) {
+      window.open(ENIGMAS.enigma1.clueMoovitWebFallback, "_blank", "noopener,noreferrer");
+    }
+  }, 1800);
 });
 
 ui.btnToggleTestMode.addEventListener("click", function () {
