@@ -632,10 +632,52 @@ body {
 }
 
 .clue-text {
-  font-size: 0.96rem;
-  line-height: 1.5;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.clue-coords {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1.05rem;
+  font-weight: 800;
   color: #fffaf0;
-  font-style: italic;
+  background: rgba(5, 16, 12, 0.7);
+  border: 1px solid rgba(245, 204, 108, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  letter-spacing: 0.03em;
+  user-select: text;
+}
+
+.clue-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn-moovit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6400, #e04f00);
+  box-shadow: 0 8px 18px rgba(255, 100, 0, 0.32);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.btn-moovit:active {
+  transform: scale(0.97);
+  filter: brightness(1.08);
 }
 
 .test-mode-wrapper {

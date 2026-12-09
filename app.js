@@ -12,7 +12,9 @@ const ENIGMAS = {
     flatGammaTolerance: 3.5,
     flatBetaTolerance: 6.0,
     lockDurationMs: 3000,
-    clue: "Segue as pegadas na neve até ao próximo ponto da praxe... (podes personalizar esta pista no ficheiro app.js!)"
+    clueCoords: "41°10'39.1\"N 8°35'44.9\"W",
+    clueMoovitUrl: "https://www.moovit.com/?to=41.177528%2C%20-8.595806&tll=41.177528_-8.595806&lang=pt",
+    clue: "Dirige-te a estas coordenadas exatas para encontrar o próximo enigma."
   },
   enigma2: {
     id: 2,
@@ -40,7 +42,10 @@ const ui = {
 
   enigma1Question: document.getElementById("enigma-1-question"),
   enigma1Feedback: document.getElementById("enigma-1-feedback"),
+  clue1Coords: document.getElementById("clue-1-coords"),
   clue1Text: document.getElementById("clue-1-text"),
+  btnClue1Moovit: document.getElementById("btn-clue-1-moovit"),
+  btnCopyCoords1: document.getElementById("btn-copy-coords-1"),
 
   pinDisplay: document.getElementById("pin-display"),
   pinDigits: [
@@ -260,7 +265,10 @@ function resetEnigma1() {
   state.enigma1Solved = false;
 
   ui.enigma1Question.textContent = ENIGMAS.enigma1.question;
+  ui.clue1Coords.textContent = ENIGMAS.enigma1.clueCoords;
   ui.clue1Text.textContent = ENIGMAS.enigma1.clue;
+  ui.btnClue1Moovit.href = ENIGMAS.enigma1.clueMoovitUrl;
+  ui.btnCopyCoords1.textContent = "📋 Copiar Coordenadas";
   ui.enigma1Feedback.classList.add("hidden");
   ui.enigma1Feedback.className = "feedback-banner hidden";
   ui.pinDisplay.classList.remove("is-locking", "is-error");
@@ -509,6 +517,18 @@ ui.btnReplayEnigma1.addEventListener("click", function () {
 ui.btnBackToStart.addEventListener("click", function () {
   stopEnigma1Loop();
   showScreen("intro");
+});
+
+ui.btnCopyCoords1.addEventListener("click", async function () {
+  try {
+    await navigator.clipboard.writeText(ENIGMAS.enigma1.clueCoords);
+    ui.btnCopyCoords1.textContent = "✅ Coordenadas Copiadas!";
+    setTimeout(function () {
+      ui.btnCopyCoords1.textContent = "📋 Copiar Coordenadas";
+    }, 2000);
+  } catch (err) {
+    ui.btnCopyCoords1.textContent = "Seleciona as coordenadas acima";
+  }
 });
 
 ui.btnToggleTestMode.addEventListener("click", function () {
