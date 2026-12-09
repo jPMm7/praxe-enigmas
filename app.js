@@ -1,0 +1,609 @@
+/* =========================================================
+   CONFIGURAÇÃO DOS ENIGMAS
+   ========================================================= */
+const ENIGMAS = {
+  enigma1: {
+    id: 1,
+    question: "Em que ano se matriculou pela primeira vez o Pai Natal de Inph?",
+    answer: 2010,
+    minPin: 0,
+    maxPin: 9999,
+    startPin: 0,
+    flatGammaTolerance: 3.5,
+    flatBetaTolerance: 6.0,
+    lockDurationMs: 3000,
+    clue: "Segue as pegadas na neve até ao próximo ponto da praxe... (podes personalizar esta pista no ficheiro app.js!)"
+  },
+  enigma2: {
+    id: 2,
+    question: "Próximo Enigma (Em Construção)",
+    answer: null,
+    clue: ""
+  }
+};
+
+/* =========================================================
+   REFERÊNCIAS DOM
+   ========================================================= */
+const screens = {
+  intro: document.getElementById("screen-intro"),
+  enigma1: document.getElementById("screen-enigma-1"),
+  clue1: document.getElementById("screen-clue-1"),
+  enigma2: document.getElementById("screen-enigma-2")
+};
+
+const ui = {
+  progressBadge: document.getElementById("progress-badge"),
+  progressDots: document.querySelectorAll("#progress-dots .dot"),
+  sensorError: document.getElementById("sensor-error"),
+  sensorStatusPill: document.getElementById("sensor-status-pill"),
+
+  enigma1Question: document.getElementById("enigma-1-question"),
+  enigma1Feedback: document.getElementById("enigma-1-feedback"),
+  clue1Text: document.getElementById("clue-1-text"),
+
+  pinDisplay: document.getElementById("pin-display"),
+  pinDigits: [
+    document.getElementById("pin-digit-0"),
+    document.getElementById("pin-digit-1"),
+    document.getElementById("pin-digit-2"),
+    document.getElementById("pin-digit-3")
+  ],
+
+  tiltStateLabel: document.getElementById("tilt-state-label"),
+  tiltSafeZone: document.getElementById("tilt-safe-zone"),
+  tiltBarFill: document.getElementById("tilt-bar-fill"),
+  tiltPuck: document.getElementById("tilt-puck"),
+
+  gammaReadout: document.getElementById("gamma-readout"),
+  betaReadout: document.getElementById("beta-readout"),
+  speedReadout: document.getElementById("speed-readout"),
+
+  lockBox: document.getElementById("lock-box"),
+  lockLabel: document.getElementById("lock-label"),
+  lockTimerNum: document.getElementById("lock-timer-num"),
+  lockBarFill: document.getElementById("lock-bar-fill"),
+
+  btnStartEnigma1: document.getElementById("btn-start-enigma-1"),
+  btnGotoEnigma2: document.getElementById("btn-goto-enigma-2"),
+  btnReplayEnigma1: document.getElementById("btn-replay-enigma-1"),
+  btnBackToStart: document.getElementById("btn-back-to-start"),
+
+  btnToggleTestMode: document.getElementById("btn-toggle-test-mode"),
+  testModeControls: document.getElementById("test-mode-controls"),
+  simGammaSlider: document.getElementById("sim-gamma-slider"),
+  simBetaSlider: document.getElementById("sim-beta-slider"),
+  simGammaVal: document.getElementById("sim-gamma-val"),
+  simBetaVal: document.getElementById("sim-beta-val"),
+  btnSimFlat: document.getElementById("btn-sim-flat")
+};
+
+/* =========================================================
+   ESTADO DA APLICAÇÃO
+   ========================================================= */
+const state = {
+  currentScreen: "intro",
+  enigma1Running: false,
+  enigma1Solved: false,
+
+  sensorActive: false,
+  sensorHasData: false,
+  testMode: false,
+
+  gamma: 0,
+  beta: 0,
+  simGamma: 0,
+  simBeta: 0,
+
+  pinValue: ENIGMAS.enigma1.startPin,
+  velocity: 0,
+  lockElapsedMs: 0,
+  lastTickSecond: 3,
+  mustTiltAgain: false,
+  isValidating: false,
+
+  lastFrameTime: 0,
+  rafId: null
+};
+
+/* =========================================================
+   ÁUDIO SINTETIZADO (SEM FICHEIROS EXTERNOS)
+   ========================================================= */
+let audioCtx = null;
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playTone(frequency, durationSec, type, volume) {
+  if (!audioCtx) {
+    return;
+  }
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(frequency, now);
+
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now + durationSec);
+}
+
+function playLockTickSound() {
+  playTone(660, 0.09, "sine", 0.08);
+}
+
+function playErrorSound() {
+  playTone(220, 0.16, "sawtooth", 0.1);
+  setTimeout(function () {
+    playTone(165, 0.24, "sawtooth", 0.1);
+  }, 150);
+}
+
+function playSuccessSound() {
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach(function (freq, index) {
+    setTimeout(function () {
+      playTone(freq, 0.22, "triangle", 0.12);
+    }, index * 110);
+  });
+}
+
+/* =========================================================
+   NAVEGAÇÃO ENTRE ECRÃS
+   ========================================================= */
+function showScreen(screenKey) {
+  Object.keys(screens).forEach(function (key) {
+    screens[key].classList.remove("active");
+  });
+
+  screens[screenKey].classList.add("active");
+  state.currentScreen = screenKey;
+
+  if (screenKey === "intro" || screenKey === "enigma1") {
+    ui.progressBadge.textContent = "ENIGMA 1 DE 2";
+    ui.progressDots[0].className = "dot active";
+    ui.progressDots[1].className = "dot";
+  }
+
+  if (screenKey === "clue1") {
+    ui.progressBadge.textContent = "ENIGMA 1 CONCLUÍDO";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot active";
+  }
+
+  if (screenKey === "enigma2") {
+    ui.progressBadge.textContent = "ENIGMA 2 DE 2";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot active";
+  }
+}
+
+/* =========================================================
+   GIROSCÓPIO (DEVICE ORIENTATION)
+   ========================================================= */
+function handleDeviceOrientation(event) {
+  if (typeof event.gamma !== "number" || typeof event.beta !== "number") {
+    return;
+  }
+  state.sensorHasData = true;
+  state.gamma = clamp(event.gamma, -45, 45);
+  state.beta = clamp(event.beta, -45, 45);
+
+  if (!state.testMode) {
+    ui.sensorStatusPill.textContent = "Giroscópio Ativo";
+  }
+}
+
+async function requestGyroscopePermission() {
+  ui.sensorError.classList.add("hidden");
+
+  if (
+    typeof DeviceOrientationEvent !== "undefined" &&
+    typeof DeviceOrientationEvent.requestPermission === "function"
+  ) {
+    try {
+      const response = await DeviceOrientationEvent.requestPermission();
+      if (response !== "granted") {
+        ui.sensorError.textContent =
+          "Permissão do giroscópio recusada. Podes ativar nas definições do browser ou usar o Modo Teste.";
+        ui.sensorError.classList.remove("hidden");
+        return false;
+      }
+    } catch (err) {
+      ui.sensorError.textContent =
+        "Não foi possível pedir acesso ao giroscópio (iOS requer HTTPS). Podes usar o Modo Teste.";
+      ui.sensorError.classList.remove("hidden");
+      return false;
+    }
+  }
+
+  if (!state.sensorActive) {
+    window.addEventListener("deviceorientation", handleDeviceOrientation, true);
+    state.sensorActive = true;
+  }
+
+  setTimeout(function () {
+    if (!state.sensorHasData && !state.testMode) {
+      ui.sensorStatusPill.textContent = "Sem Sensor (Usa Modo Teste)";
+    }
+  }, 1200);
+
+  return true;
+}
+
+/* =========================================================
+   LÓGICA DO ENIGMA 1 (FÍSICA + LOCK DE 3 SEGUNDOS)
+   ========================================================= */
+function resetEnigma1() {
+  state.pinValue = ENIGMAS.enigma1.startPin;
+  state.velocity = 0;
+  state.lockElapsedMs = 0;
+  state.lastTickSecond = 3;
+  state.mustTiltAgain = false;
+  state.isValidating = false;
+  state.enigma1Solved = false;
+
+  ui.enigma1Question.textContent = ENIGMAS.enigma1.question;
+  ui.clue1Text.textContent = ENIGMAS.enigma1.clue;
+  ui.enigma1Feedback.classList.add("hidden");
+  ui.enigma1Feedback.className = "feedback-banner hidden";
+  ui.pinDisplay.classList.remove("is-locking", "is-error");
+  ui.lockBox.classList.remove("is-locking");
+
+  renderPinDigits(state.pinValue);
+  updateLockUI(0);
+}
+
+function startEnigma1Loop() {
+  if (state.enigma1Running) {
+    return;
+  }
+  state.enigma1Running = true;
+  state.lastFrameTime = performance.now();
+  state.rafId = requestAnimationFrame(enigma1Loop);
+}
+
+function stopEnigma1Loop() {
+  state.enigma1Running = false;
+  if (state.rafId) {
+    cancelAnimationFrame(state.rafId);
+    state.rafId = null;
+  }
+}
+
+function enigma1Loop(now) {
+  if (!state.enigma1Running) {
+    return;
+  }
+
+  const dt = Math.min((now - state.lastFrameTime) / 1000, 0.1);
+  state.lastFrameTime = now;
+
+  const cfg = ENIGMAS.enigma1;
+  const activeGamma = state.testMode ? state.simGamma : state.gamma;
+  const activeBeta = state.testMode ? state.simBeta : state.beta;
+
+  const absGamma = Math.abs(activeGamma);
+  const absBeta = Math.abs(activeBeta);
+
+  const isGammaFlat = absGamma <= cfg.flatGammaTolerance;
+  const isBetaFlat = absBeta <= cfg.flatBetaTolerance;
+  const isFlat = isGammaFlat && isBetaFlat;
+
+  // Se o jogador acabou de errar, exige que volte a inclinar antes de trancar novamente
+  if (state.mustTiltAgain && !isGammaFlat) {
+    state.mustTiltAgain = false;
+    ui.enigma1Feedback.classList.add("hidden");
+  }
+
+  // Cálculo da velocidade com curva não-linear + inércia (difícil mas controlável!)
+  if (!state.isValidating) {
+    let targetSpeed = 0;
+
+    if (!isGammaFlat) {
+      const effectiveTilt = absGamma - cfg.flatGammaTolerance;
+      targetSpeed = Math.sign(activeGamma) * Math.pow(effectiveTilt, 1.95) * 1.15;
+      state.velocity += (targetSpeed - state.velocity) * Math.min(1, dt * 4.5);
+    } else {
+      state.velocity *= Math.pow(0.015, dt);
+      if (Math.abs(state.velocity) < 0.8) {
+        state.velocity = 0;
+      }
+    }
+
+    state.pinValue = clamp(
+      state.pinValue + state.velocity * dt,
+      cfg.minPin,
+      cfg.maxPin
+    );
+
+    if (state.pinValue === cfg.minPin || state.pinValue === cfg.maxPin) {
+      state.velocity = 0;
+    }
+
+    // Lógica do temporizador de 3 segundos em superfície plana
+    if (isFlat && Math.abs(state.velocity) < 1 && !state.mustTiltAgain) {
+      state.lockElapsedMs += dt * 1000;
+
+      const remainingSec = Math.ceil((cfg.lockDurationMs - state.lockElapsedMs) / 1000);
+      if (remainingSec < state.lastTickSecond && remainingSec > 0) {
+        state.lastTickSecond = remainingSec;
+        playLockTickSound();
+      }
+
+      if (state.lockElapsedMs >= cfg.lockDurationMs) {
+        state.lockElapsedMs = cfg.lockDurationMs;
+        validateEnigma1Answer();
+      }
+    } else {
+      state.lockElapsedMs = 0;
+      state.lastTickSecond = 3;
+    }
+  }
+
+  // Atualizar interface visual
+  renderPinDigits(Math.round(state.pinValue));
+  updateTiltBarUI(activeGamma, activeBeta, isGammaFlat, isBetaFlat, isFlat);
+  updateLockUI(state.lockElapsedMs);
+
+  state.rafId = requestAnimationFrame(enigma1Loop);
+}
+
+function validateEnigma1Answer() {
+  state.isValidating = true;
+  const chosenPin = Math.round(state.pinValue);
+  const correctPin = ENIGMAS.enigma1.answer;
+
+  if (chosenPin === correctPin) {
+    state.enigma1Solved = true;
+    playSuccessSound();
+    vibrateDevice([80, 50, 80, 50, 180]);
+
+    ui.enigma1Feedback.textContent = "🎄 PIN 2010 CONFIRMADO! A abrir o cofre do Pai Natal...";
+    ui.enigma1Feedback.className = "feedback-banner success";
+    ui.enigma1Feedback.classList.remove("hidden");
+
+    setTimeout(function () {
+      stopEnigma1Loop();
+      showScreen("clue1");
+    }, 1100);
+  } else {
+    playErrorSound();
+    vibrateDevice([140, 60, 140]);
+
+    ui.pinDisplay.classList.remove("is-locking");
+    ui.pinDisplay.classList.add("is-error");
+    ui.enigma1Feedback.textContent =
+      "❄️ Ho Ho... Não! (" + formatPin(chosenPin) + ") O trenó descarrilou. Inclina o telemóvel para tentar outra vez!";
+    ui.enigma1Feedback.className = "feedback-banner error";
+    ui.enigma1Feedback.classList.remove("hidden");
+
+    setTimeout(function () {
+      ui.pinDisplay.classList.remove("is-error");
+      state.lockElapsedMs = 0;
+      state.lastTickSecond = 3;
+      state.mustTiltAgain = true;
+      state.isValidating = false;
+    }, 650);
+  }
+}
+
+/* =========================================================
+   ATUALIZAÇÃO VISUAL DO ENIGMA 1
+   ========================================================= */
+function formatPin(num) {
+  return String(clamp(Math.round(num), 0, 9999)).padStart(4, "0");
+}
+
+function renderPinDigits(num) {
+  const pinStr = formatPin(num);
+  for (let i = 0; i < 4; i++) {
+    ui.pinDigits[i].textContent = pinStr[i];
+  }
+}
+
+function updateTiltBarUI(gamma, beta, isGammaFlat, isBetaFlat, isFlat) {
+  const percent = 50 + (gamma / 45) * 44;
+  ui.tiltPuck.style.left = clamp(percent, 6, 94) + "%";
+
+  if (gamma >= 0) {
+    ui.tiltBarFill.style.left = "50%";
+    ui.tiltBarFill.style.width = (gamma / 45) * 44 + "%";
+  } else {
+    const widthPct = (Math.abs(gamma) / 45) * 44;
+    ui.tiltBarFill.style.left = 50 - widthPct + "%";
+    ui.tiltBarFill.style.width = widthPct + "%";
+  }
+
+  ui.tiltSafeZone.classList.toggle("is-flat", isFlat);
+
+  if (isFlat) {
+    ui.tiltStateLabel.textContent = "EQUILIBRADO! NÃO MEXAS!";
+  } else if (!isGammaFlat && gamma > 0) {
+    ui.tiltStateLabel.textContent = "A SUBIR NÚMERO ▶";
+  } else if (!isGammaFlat && gamma < 0) {
+    ui.tiltStateLabel.textContent = "◀ A DESCER NÚMERO";
+  } else {
+    ui.tiltStateLabel.textContent = "POUSA MAIS PLANO (β)";
+  }
+
+  ui.gammaReadout.textContent = gamma.toFixed(1) + "°";
+  ui.betaReadout.textContent = beta.toFixed(1) + "°";
+  ui.speedReadout.textContent = Math.round(state.velocity) + "/s";
+
+  ui.gammaReadout.classList.toggle("is-ok", isGammaFlat);
+  ui.betaReadout.classList.toggle("is-ok", isBetaFlat);
+}
+
+function updateLockUI(elapsedMs) {
+  const duration = ENIGMAS.enigma1.lockDurationMs;
+  const progressPct = clamp((elapsedMs / duration) * 100, 0, 100);
+  const remainingSec = Math.max(0, (duration - elapsedMs) / 1000);
+  const isLocking = elapsedMs > 0 && !state.isValidating;
+
+  ui.lockBarFill.style.width = progressPct + "%";
+  ui.lockTimerNum.textContent = remainingSec.toFixed(1) + "s";
+  ui.lockBox.classList.toggle("is-locking", isLocking);
+  ui.pinDisplay.classList.toggle("is-locking", isLocking);
+
+  if (state.mustTiltAgain) {
+    ui.lockLabel.textContent = "Inclina o telemóvel para desbloquear nova tentativa";
+  } else if (isLocking) {
+    ui.lockLabel.textContent = "🔒 A trancar resposta... mantém plano!";
+  } else {
+    ui.lockLabel.textContent = "Pousa plano para trancar (3.0s)";
+  }
+}
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function vibrateDevice(pattern) {
+  if (navigator.vibrate) {
+    navigator.vibrate(pattern);
+  }
+}
+
+/* =========================================================
+   EVENTOS DOS BOTÕES E MODO TESTE
+   ========================================================= */
+ui.btnStartEnigma1.addEventListener("click", async function () {
+  ensureAudioContext();
+  await requestGyroscopePermission();
+  resetEnigma1();
+  showScreen("enigma1");
+  startEnigma1Loop();
+});
+
+ui.btnGotoEnigma2.addEventListener("click", function () {
+  stopEnigma1Loop();
+  showScreen("enigma2");
+});
+
+ui.btnReplayEnigma1.addEventListener("click", function () {
+  resetEnigma1();
+  showScreen("enigma1");
+  startEnigma1Loop();
+});
+
+ui.btnBackToStart.addEventListener("click", function () {
+  stopEnigma1Loop();
+  showScreen("intro");
+});
+
+ui.btnToggleTestMode.addEventListener("click", function () {
+  state.testMode = !state.testMode;
+  ui.testModeControls.classList.toggle("hidden", !state.testMode);
+
+  if (state.testMode) {
+    ui.sensorStatusPill.textContent = "Modo Teste Ativo";
+  } else {
+    ui.sensorStatusPill.textContent = state.sensorHasData
+      ? "Giroscópio Ativo"
+      : "Sensor Ativo";
+  }
+});
+
+ui.simGammaSlider.addEventListener("input", function (event) {
+  state.simGamma = parseFloat(event.target.value);
+  ui.simGammaVal.textContent = state.simGamma.toFixed(1) + "°";
+});
+
+ui.simBetaSlider.addEventListener("input", function (event) {
+  state.simBeta = parseFloat(event.target.value);
+  ui.simBetaVal.textContent = state.simBeta.toFixed(1) + "°";
+});
+
+ui.btnSimFlat.addEventListener("click", function () {
+  state.simGamma = 0;
+  state.simBeta = 0;
+  ui.simGammaSlider.value = "0";
+  ui.simBetaSlider.value = "0";
+  ui.simGammaVal.textContent = "0.0°";
+  ui.simBetaVal.textContent = "0.0°";
+});
+
+/* =========================================================
+   ANIMAÇÃO DE NEVE (CANVAS)
+   ========================================================= */
+function initSnowfall() {
+  const canvas = document.getElementById("snow-canvas");
+  const ctx = canvas.getContext("2d");
+  const flakes = [];
+  const flakeCount = 55;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function createFlake() {
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      radius: Math.random() * 2.6 + 1,
+      speedY: Math.random() * 1.1 + 0.45,
+      speedX: (Math.random() - 0.5) * 0.5,
+      opacity: Math.random() * 0.65 + 0.25
+    };
+  }
+
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  for (let i = 0; i < flakeCount; i++) {
+    flakes.push(createFlake());
+  }
+
+  function drawSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < flakes.length; i++) {
+      const flake = flakes[i];
+      ctx.beginPath();
+      ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, " + flake.opacity + ")";
+      ctx.fill();
+
+      flake.y += flake.speedY;
+      flake.x += flake.speedX;
+
+      if (flake.y > canvas.height + 5) {
+        flake.y = -5;
+        flake.x = Math.random() * canvas.width;
+      }
+      if (flake.x > canvas.width + 5) {
+        flake.x = -5;
+      }
+      if (flake.x < -5) {
+        flake.x = canvas.width + 5;
+      }
+    }
+
+    requestAnimationFrame(drawSnow);
+  }
+
+  drawSnow();
+}
+
+initSnowfall();

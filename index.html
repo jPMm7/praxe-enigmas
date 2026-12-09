@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1d16" />
+  <title>Enigmas da Praxe — Missão Natalícia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-christmas">
+  <!-- Fundo de Neve -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Luzes de Natal no topo -->
+  <div class="christmas-lights" aria-hidden="true">
+    <span class="light light-red"></span>
+    <span class="light light-gold"></span>
+    <span class="light light-green"></span>
+    <span class="light light-red"></span>
+    <span class="light light-gold"></span>
+    <span class="light light-green"></span>
+    <span class="light light-red"></span>
+    <span class="light light-gold"></span>
+    <span class="light light-green"></span>
+  </div>
+
+  <main class="app-shell">
+    <!-- Barra de Progresso dos Enigmas -->
+    <header class="top-bar">
+      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 2</div>
+      <div class="progress-dots" id="progress-dots">
+        <span class="dot active" data-step="1"></span>
+        <span class="dot" data-step="2"></span>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 0: INTRODUÇÃO / ATIVAR GIROSCÓPIO     -->
+    <!-- ========================================== -->
+    <section id="screen-intro" class="screen active">
+      <div class="card christmas-card">
+        <div class="ornament-icon" aria-hidden="true">🎅</div>
+        <p class="eyebrow">ATIVIDADE DE PRAXE • FASE 1</p>
+        <h1 class="title">O Cofre do Pai Natal</h1>
+        <p class="subtitle">
+          Cada enigma esconde uma pista para o próximo. Prepara o teu equilíbrio: para responder, vais ter de usar o <strong>giroscópio</strong> do telemóvel!
+        </p>
+
+        <div class="rules-box">
+          <div class="rule-item">
+            <span class="rule-icon">➡️</span>
+            <span>Inclina para a <strong>direita</strong> para subir o número</span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon">⬅️</span>
+            <span>Inclina para a <strong>esquerda</strong> para descer o número</span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon">⚖️</span>
+            <span>Pousa numa <strong>superfície plana</strong> por <strong>3s</strong> para trancar e validar</span>
+          </div>
+        </div>
+
+        <button id="btn-start-enigma-1" class="btn-primary">
+          🎄 Ativar Sensor e Começar
+        </button>
+        <p id="sensor-error" class="error-text hidden"></p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 1: ENIGMA 1 (TEMA NATALÍCIO)          -->
+    <!-- ========================================== -->
+    <section id="screen-enigma-1" class="screen">
+      <div class="card christmas-card">
+        <div class="enigma-header">
+          <span class="enigma-tag">❄️ ENIGMA #01</span>
+          <span class="sensor-pill" id="sensor-status-pill">Sensor Ativo</span>
+        </div>
+
+        <h2 class="question-text" id="enigma-1-question">
+          Em que ano se matriculou pela primeira vez o Pai Natal de Inph?
+        </h2>
+
+        <!-- Visor PIN 4 Dígitos -->
+        <div class="pin-display" id="pin-display" aria-live="polite">
+          <div class="pin-digit" id="pin-digit-0">0</div>
+          <div class="pin-digit" id="pin-digit-1">0</div>
+          <div class="pin-digit" id="pin-digit-2">0</div>
+          <div class="pin-digit" id="pin-digit-3">0</div>
+        </div>
+
+        <!-- Barra de Inclinação (Giroscópio) -->
+        <div class="tilt-panel">
+          <div class="tilt-labels">
+            <span class="tilt-dir left">◀ MENOS</span>
+            <span class="tilt-center-label" id="tilt-state-label">EQUILIBRA PLANO</span>
+            <span class="tilt-dir right">MAIS ▶</span>
+          </div>
+
+          <div class="tilt-bar-track" id="tilt-bar-track">
+            <div class="tilt-safe-zone" id="tilt-safe-zone"></div>
+            <div class="tilt-bar-fill" id="tilt-bar-fill"></div>
+            <div class="tilt-puck" id="tilt-puck">🔔</div>
+          </div>
+
+          <!-- Indicador de Superfície Plana (Eixo Frente/Trás + Esquerda/Direita) -->
+          <div class="level-metrics">
+            <div class="metric-chip">
+              <span class="metric-label">Lado (γ)</span>
+              <span class="metric-value" id="gamma-readout">0.0°</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-label">Plano (β)</span>
+              <span class="metric-value" id="beta-readout">0.0°</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-label">Veloc.</span>
+              <span class="metric-value" id="speed-readout">0/s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Temporizador de Lock (3 Segundos) -->
+        <div class="lock-box" id="lock-box">
+          <div class="lock-header">
+            <span id="lock-label">Pousa plano para trancar (3.0s)</span>
+            <span class="lock-timer-num" id="lock-timer-num">3.0s</span>
+          </div>
+          <div class="lock-bar-bg">
+            <div class="lock-bar-fill" id="lock-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Mensagem de Feedback -->
+        <div class="feedback-banner hidden" id="enigma-1-feedback"></div>
+
+        <!-- Modo Teste (para PC / dispositivos sem giroscópio) -->
+        <div class="test-mode-wrapper">
+          <button type="button" id="btn-toggle-test-mode" class="btn-link">
+            🛠️ Modo Teste (PC / Sem Giroscópio)
+          </button>
+          <div id="test-mode-controls" class="test-mode-controls hidden">
+            <label for="sim-gamma-slider" class="sim-label">
+              Simular Inclinação Lateral (γ): <strong id="sim-gamma-val">0°</strong>
+            </label>
+            <input type="range" id="sim-gamma-slider" min="-45" max="45" step="0.5" value="0" />
+
+            <label for="sim-beta-slider" class="sim-label">
+              Simular Inclinação Frente/Trás (β): <strong id="sim-beta-val">0°</strong>
+            </label>
+            <input type="range" id="sim-beta-slider" min="-45" max="45" step="0.5" value="0" />
+
+            <button type="button" id="btn-sim-flat" class="btn-secondary">
+              ⚖️ Pousar Plano (0° / 0°)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 1B: PISTA DESBLOQUEADA (ENIGMA 1 OK)  -->
+    <!-- ========================================== -->
+    <section id="screen-clue-1" class="screen">
+      <div class="card christmas-card success-card">
+        <div class="ornament-icon" aria-hidden="true">🎁</div>
+        <p class="eyebrow">COFRE DESBLOQUEADO • PIN 2010</p>
+        <h2 class="title">Ho Ho Ho! Acertaste!</h2>
+        <p class="subtitle">
+          O Pai Natal de Inph matriculou-se pela primeira vez em <strong>2010</strong>. Aqui está a tua pista para o próximo enigma:
+        </p>
+
+        <div class="clue-box">
+          <span class="clue-tag">📜 PISTA PARA O ENIGMA #02</span>
+          <p class="clue-text" id="clue-1-text">
+            "Segue as pegadas na neve até ao próximo ponto da praxe... (podes personalizar esta pista no ficheiro app.js!)"
+          </p>
+        </div>
+
+        <button id="btn-goto-enigma-2" class="btn-primary">
+          🔓 Abrir Enigma #02
+        </button>
+        <button id="btn-replay-enigma-1" class="btn-secondary">
+          🔄 Repetir Enigma #01
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 2: ENIGMA 2 (PRÓXIMO ENIGMA TEMPLATE) -->
+    <!-- ========================================== -->
+    <section id="screen-enigma-2" class="screen">
+      <div class="card christmas-card">
+        <div class="enigma-header">
+          <span class="enigma-tag">🔐 ENIGMA #02</span>
+          <span class="sensor-pill">Em Construção</span>
+        </div>
+
+        <div class="ornament-icon" aria-hidden="true">🧭</div>
+        <h2 class="title">Próximo Enigma</h2>
+        <p class="subtitle">
+          Chegaste à segunda etapa da atividade! Quando quiserem adicionar o próximo enigma, basta configurar o ecrã #02 com o novo tema e desafio.
+        </p>
+
+        <button id="btn-back-to-start" class="btn-secondary">
+          🏠 Voltar ao Início
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
