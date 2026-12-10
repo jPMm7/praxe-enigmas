@@ -1303,13 +1303,38 @@ ui.btnSimFlat.addEventListener("click", function () {
 });
 
 /* =========================================================
-   ANIMAÇÃO DE NEVE (CANVAS)
+   DECORAÇÃO DE TESOURAS E COLHERES EM TODAS AS ETAPAS
+   ========================================================= */
+function initCardUtensils() {
+  const cards = document.querySelectorAll(".card");
+
+  cards.forEach(function (card) {
+    const corners = document.createElement("div");
+    corners.className = "utensil-corners";
+    corners.setAttribute("aria-hidden", "true");
+    corners.innerHTML =
+      '<span class="utensil-corner-left">✂️</span>' +
+      '<span class="utensil-corner-right">🥄</span>';
+    card.insertBefore(corners, card.firstChild);
+
+    const strip = document.createElement("div");
+    strip.className = "utensil-strip";
+    strip.setAttribute("aria-hidden", "true");
+    strip.innerHTML = "<span>✂️</span><span>🥄</span><span>✂️</span><span>🥄</span><span>✂️</span>";
+    card.appendChild(strip);
+  });
+}
+
+/* =========================================================
+   ANIMAÇÃO DE NEVE + TESOURAS E COLHERES (CANVAS)
    ========================================================= */
 function initSnowfall() {
   const canvas = document.getElementById("snow-canvas");
   const ctx = canvas.getContext("2d");
   const flakes = [];
-  const flakeCount = 55;
+  const utensils = [];
+  const flakeCount = 50;
+  const utensilCount = 14;
 
   function resizeCanvas() {
     canvas.width = window.innerWidth;
@@ -1327,11 +1352,29 @@ function initSnowfall() {
     };
   }
 
+  function createUtensil(index) {
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      emoji: index % 2 === 0 ? "✂️" : "🥄",
+      size: Math.random() * 8 + 14,
+      speedY: Math.random() * 0.7 + 0.35,
+      speedX: (Math.random() - 0.5) * 0.45,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.02,
+      opacity: Math.random() * 0.3 + 0.25
+    };
+  }
+
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
 
   for (let i = 0; i < flakeCount; i++) {
     flakes.push(createFlake());
+  }
+
+  for (let i = 0; i < utensilCount; i++) {
+    utensils.push(createUtensil(i));
   }
 
   function drawSnow() {
@@ -1359,10 +1402,39 @@ function initSnowfall() {
       }
     }
 
+    for (let i = 0; i < utensils.length; i++) {
+      const item = utensils[i];
+      ctx.save();
+      ctx.globalAlpha = item.opacity;
+      ctx.translate(item.x, item.y);
+      ctx.rotate(item.angle);
+      ctx.font = item.size + "px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.emoji, 0, 0);
+      ctx.restore();
+
+      item.y += item.speedY;
+      item.x += item.speedX;
+      item.angle += item.spin;
+
+      if (item.y > canvas.height + 24) {
+        item.y = -24;
+        item.x = Math.random() * canvas.width;
+      }
+      if (item.x > canvas.width + 24) {
+        item.x = -24;
+      }
+      if (item.x < -24) {
+        item.x = canvas.width + 24;
+      }
+    }
+
     requestAnimationFrame(drawSnow);
   }
 
   drawSnow();
 }
 
+initCardUtensils();
 initSnowfall();
