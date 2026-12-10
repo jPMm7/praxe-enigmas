@@ -149,6 +149,7 @@ const ui = {
 
   btnOpenQrScanner: document.getElementById("btn-open-qr-scanner"),
   btnCloseQrScanner: document.getElementById("btn-close-qr-scanner"),
+  btnRequestQrPermission: document.getElementById("btn-request-qr-permission"),
   btnQrFileFallback: document.getElementById("btn-qr-file-fallback"),
   inputQrFile: document.getElementById("input-qr-file"),
   qrScannerBox: document.getElementById("qr-scanner-box"),
@@ -1075,32 +1076,43 @@ function resetEnigma3() {
 }
 
 async function startQrScanner() {
+  stopQrScanner();
   ui.enigma3Feedback.classList.add("hidden");
   ui.btnOpenQrScanner.classList.add("hidden");
   ui.qrScannerBox.classList.remove("hidden");
-  ui.qrScannerStatus.textContent = "A ligar a câmara...";
+  ui.qrScannerStatus.textContent = "A pedir permissão da câmara...";
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     ui.qrScannerStatus.textContent =
-      "Câmara indisponível neste browser. Usa o botão de ler foto abaixo.";
+      "Câmara indisponível neste browser. Usa '🖼️ Ler QR Code de uma Foto' abaixo.";
     return;
   }
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    });
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+    } catch (firstErr) {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false
+      });
+    }
 
     state.qrStream = stream;
     state.qrScanning = true;
+    ui.qrVideo.setAttribute("playsinline", "true");
+    ui.qrVideo.muted = true;
     ui.qrVideo.srcObject = stream;
     await ui.qrVideo.play();
     ui.qrScannerStatus.textContent = "Aponta a câmara para o QR Code...";
     state.qrRafId = requestAnimationFrame(scanQrFrame);
   } catch (err) {
     ui.qrScannerStatus.textContent =
-      "Sem acesso à câmara. Aceita a permissão ou usa 'Ler QR Code de uma Foto'.";
+      "Sem acesso à câmara. Toca em '🔓 Pedir Permissão da Câmara' (ou no iPhone: Definições → Safari → Câmara → Permitir) ou usa '🖼️ Ler QR Code de uma Foto'.";
   }
 }
 
@@ -1418,6 +1430,13 @@ ui.btnOpenQrScanner.addEventListener("click", function () {
   ensureAudioContext();
   startQrScanner();
 });
+
+if (ui.btnRequestQrPermission) {
+  ui.btnRequestQrPermission.addEventListener("click", function () {
+    ensureAudioContext();
+    startQrScanner();
+  });
+}
 
 ui.btnCloseQrScanner.addEventListener("click", function () {
   stopQrScanner();

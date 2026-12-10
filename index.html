@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -382,7 +382,7 @@
         <!-- Scanner de QR Code -->
         <div id="qr-scanner-box" class="qr-scanner-box hidden">
           <div class="qr-viewport">
-            <video id="qr-video" class="qr-video" playsinline muted></video>
+            <video id="qr-video" class="qr-video" autoplay playsinline muted></video>
             <div class="qr-scan-frame" aria-hidden="true">
               <span class="qr-scan-line"></span>
             </div>
@@ -397,6 +397,9 @@
             class="hidden"
             accept="image/*"
           />
+          <button type="button" id="btn-request-qr-permission" class="btn-secondary">
+            🔓 Pedir Permissão da Câmara
+          </button>
           <button type="button" id="btn-qr-file-fallback" class="btn-secondary">
             🖼️ Ler QR Code de uma Foto
           </button>
@@ -772,6 +775,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
