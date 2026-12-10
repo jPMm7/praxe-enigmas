@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -594,35 +594,61 @@
       </div>
     </section>
 
-    <!-- Painel de Distrações (apenas moderador / GitHub Pages) -->
-    <section id="mod-distraction-panel" class="mod-videos-panel hidden" aria-label="Painel de distrações">
-      <div class="mod-panel-header">
-        <span class="clue-tag">🎭 PAINEL DE DISTRAÇÕES</span>
+  </main>
+
+  <!-- Modal de Distrações (apenas moderador / GitHub Pages) -->
+  <div id="mod-distraction-panel" class="distraction-popup-overlay hidden" role="dialog" aria-modal="true" aria-label="Painel de distrações">
+    <div class="mod-modal-card">
+      <div class="mod-modal-header">
+        <span class="clue-tag">🎭 MANDAR DISTRAÇÃO</span>
+        <button type="button" id="btn-close-mod-distraction" class="btn-modal-close" aria-label="Fechar">
+          ✖️
+        </button>
       </div>
-      <input
-        type="text"
-        id="mod-distraction-title"
-        class="text-answer-input"
-        placeholder="Texto do pop-up (opcional, ex: OLHEM PARA AQUI!)"
-        autocomplete="off"
-      />
-      <input
-        type="file"
-        id="input-distraction-image"
-        class="hidden"
-        accept="image/*"
-      />
-      <button type="button" id="btn-pick-distraction-image" class="btn-secondary">
-        🖼️ Escolher / Tirar Foto
-      </button>
-      <img
-        id="mod-distraction-preview"
-        class="mod-distraction-preview hidden"
-        alt="Pré-visualização da distração"
-      />
-      <button type="button" id="btn-send-distraction" class="btn-primary hidden">
+
+      <div class="distraction-mode-tabs" id="distraction-mode-tabs">
+        <button type="button" class="distraction-tab active" data-d-mode="photo">
+          🖼️ Só Foto
+        </button>
+        <button type="button" class="distraction-tab" data-d-mode="text">
+          💬 Só Texto
+        </button>
+        <button type="button" class="distraction-tab" data-d-mode="both">
+          🖼️+💬 Ambos
+        </button>
+      </div>
+
+      <div id="distraction-text-group" class="distraction-input-group hidden">
+        <input
+          type="text"
+          id="mod-distraction-title"
+          class="text-answer-input"
+          placeholder="Escreve a mensagem do pop-up..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="distraction-photo-group" class="distraction-input-group">
+        <input
+          type="file"
+          id="input-distraction-image"
+          class="hidden"
+          accept="image/*"
+        />
+        <button type="button" id="btn-pick-distraction-image" class="btn-secondary">
+          🖼️ Escolher / Tirar Foto
+        </button>
+        <img
+          id="mod-distraction-preview"
+          class="mod-distraction-preview hidden"
+          alt="Pré-visualização da distração"
+        />
+      </div>
+
+      <button type="button" id="btn-send-distraction" class="btn-primary">
         💥 Mandar Pop-Up Agora!
       </button>
+
       <div class="feedback-banner hidden" id="mod-distraction-feedback"></div>
       <div class="feedback-banner success hidden" id="mod-dismissal-alert"></div>
       <div class="mod-dismissals-box">
@@ -631,8 +657,8 @@
           <p class="mod-empty-text">Ainda ninguém fechou um pop-up.</p>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <!-- Pop-up de Distração (aparece nos telemóveis dos jogadores) -->
   <div id="distraction-popup-overlay" class="distraction-popup-overlay hidden" role="dialog" aria-modal="true">
@@ -648,6 +674,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

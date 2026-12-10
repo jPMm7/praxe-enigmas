@@ -182,6 +182,10 @@ const ui = {
 
   btnToggleDistractionPanel: document.getElementById("btn-toggle-distraction-panel"),
   modDistractionPanel: document.getElementById("mod-distraction-panel"),
+  btnCloseModDistraction: document.getElementById("btn-close-mod-distraction"),
+  distractionModeTabs: document.querySelectorAll(".distraction-tab"),
+  distractionTextGroup: document.getElementById("distraction-text-group"),
+  distractionPhotoGroup: document.getElementById("distraction-photo-group"),
   modDistractionTitle: document.getElementById("mod-distraction-title"),
   inputDistractionImage: document.getElementById("input-distraction-image"),
   btnPickDistractionImage: document.getElementById("btn-pick-distraction-image"),
@@ -229,6 +233,7 @@ const state = {
   modRealtimeChannel: null,
   distractionFile: null,
   distractionPreviewUrl: null,
+  distractionMode: "photo",
   distractionSending: false,
   distractionChannel: null,
   distractionPollTimer: null,
@@ -1863,13 +1868,51 @@ function initModeratorVideoInbox() {
 /* =========================================================
    PAINEL DE DISTRAÇÕES (MOD) E POP-UP (JOGADORES)
    ========================================================= */
+function setDistractionMode(mode) {
+  state.distractionMode = mode;
+
+  ui.distractionModeTabs.forEach(function (tab) {
+    tab.classList.toggle("active", tab.getAttribute("data-d-mode") === mode);
+  });
+
+  if (ui.distractionTextGroup) {
+    ui.distractionTextGroup.classList.toggle("hidden", mode === "photo");
+  }
+  if (ui.distractionPhotoGroup) {
+    ui.distractionPhotoGroup.classList.toggle("hidden", mode === "text");
+  }
+  if (ui.modDistractionFeedback) {
+    ui.modDistractionFeedback.classList.add("hidden");
+  }
+}
+
 function initModeratorDistractionPanel() {
   if (!ui.btnToggleDistractionPanel || !ui.modDistractionPanel) {
     return;
   }
 
+  setDistractionMode("photo");
+
   ui.btnToggleDistractionPanel.addEventListener("click", function () {
-    ui.modDistractionPanel.classList.toggle("hidden");
+    ui.modDistractionPanel.classList.remove("hidden");
+  });
+
+  if (ui.btnCloseModDistraction) {
+    ui.btnCloseModDistraction.addEventListener("click", function () {
+      ui.modDistractionPanel.classList.add("hidden");
+    });
+  }
+
+  ui.modDistractionPanel.addEventListener("click", function (event) {
+    if (event.target === ui.modDistractionPanel) {
+      ui.modDistractionPanel.classList.add("hidden");
+    }
+  });
+
+  ui.distractionModeTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      setDistractionMode(tab.getAttribute("data-d-mode"));
+    });
   });
 
   ui.btnPickDistractionImage.addEventListener("click", function () {
@@ -1890,7 +1933,6 @@ function initModeratorDistractionPanel() {
     state.distractionPreviewUrl = URL.createObjectURL(file);
     ui.modDistractionPreview.src = state.distractionPreviewUrl;
     ui.modDistractionPreview.classList.remove("hidden");
-    ui.btnSendDistraction.classList.remove("hidden");
     ui.modDistractionFeedback.classList.add("hidden");
   });
 
@@ -1991,7 +2033,26 @@ function initModeratorDismissalListener() {
 }
 
 async function sendDistractionPopup() {
-  if (state.distractionSending || !state.distractionFile || !supabaseClient) {
+  if (state.distractionSending || !supabaseClient) {
+    return;
+  }
+
+  const mode = state.distractionMode;
+  const title = mode === "photo" ? "" : ui.modDistractionTitle.value.trim();
+  const needsPhoto = mode === "photo" || mode === "both";
+  const needsText = mode === "text" || mode === "both";
+
+  if (needsPhoto && !state.distractionFile) {
+    ui.modDistractionFeedback.textContent = "🖼️ Escolhe primeiro uma foto!";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+    ui.modDistractionFeedback.classList.remove("hidden");
+    return;
+  }
+
+  if (needsText && !title) {
+    ui.modDistractionFeedback.textContent = "💬 Escreve primeiro o texto do pop-up!";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+    ui.modDistractionFeedback.classList.remove("hidden");
     return;
   }
 
@@ -2001,33 +2062,37 @@ async function sendDistractionPopup() {
   ui.modDistractionFeedback.classList.add("hidden");
 
   try {
-    const file = state.distractionFile;
-    const title = ui.modDistractionTitle.value.trim();
-    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
-    const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
-    const filePath =
-      Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    let imageUrl = "";
 
-    const uploadRes = await supabaseClient.storage
-      .from(SUPABASE_CONFIG.distractionsBucket)
-      .upload(filePath, file, {
-        contentType: file.type || "image/jpeg",
-        upsert: false
-      });
+    if (needsPhoto && state.distractionFile) {
+      const file = state.distractionFile;
+      const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+      const filePath =
+        Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
 
-    if (uploadRes.error) {
-      throw uploadRes.error;
+      const uploadRes = await supabaseClient.storage
+        .from(SUPABASE_CONFIG.distractionsBucket)
+        .upload(filePath, file, {
+          contentType: file.type || "image/jpeg",
+          upsert: false
+        });
+
+      if (uploadRes.error) {
+        throw uploadRes.error;
+      }
+
+      const publicUrlRes = supabaseClient.storage
+        .from(SUPABASE_CONFIG.distractionsBucket)
+        .getPublicUrl(filePath);
+      imageUrl = publicUrlRes.data.publicUrl;
     }
-
-    const publicUrlRes = supabaseClient.storage
-      .from(SUPABASE_CONFIG.distractionsBucket)
-      .getPublicUrl(filePath);
 
     const insertRes = await supabaseClient
       .from(SUPABASE_CONFIG.distractionsTable)
       .insert({
         title: title,
-        image_url: publicUrlRes.data.publicUrl
+        image_url: imageUrl
       });
 
     if (insertRes.error) {
@@ -2053,7 +2118,11 @@ async function sendDistractionPopup() {
 }
 
 function showPlayerDistractionPopup(row) {
-  if (!row || !row.image_url || row.id === state.lastSeenDistractionId) {
+  if (
+    !row ||
+    (!row.image_url && (!row.title || !row.title.trim())) ||
+    row.id === state.lastSeenDistractionId
+  ) {
     return;
   }
 
@@ -2069,7 +2138,14 @@ function showPlayerDistractionPopup(row) {
     ui.distractionPopupTitle.classList.add("hidden");
   }
 
-  ui.distractionPopupImg.src = row.image_url;
+  if (row.image_url) {
+    ui.distractionPopupImg.src = row.image_url;
+    ui.distractionPopupImg.classList.remove("hidden");
+  } else {
+    ui.distractionPopupImg.removeAttribute("src");
+    ui.distractionPopupImg.classList.add("hidden");
+  }
+
   ui.distractionPopupOverlay.classList.remove("hidden");
 }
 
