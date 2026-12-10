@@ -774,6 +774,78 @@ body {
 }
 
 /* =========================================================
+   ENIGMA 3 — QR CODE SCANNER E PISTA
+   ========================================================= */
+.qr-scanner-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.qr-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 290px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #050d0a;
+  border: 2px solid rgba(245, 204, 108, 0.45);
+}
+
+.qr-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.qr-scan-frame {
+  position: absolute;
+  inset: 16%;
+  border: 2px solid rgba(245, 204, 108, 0.85);
+  border-radius: 14px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.qr-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #62f2b0, transparent);
+  box-shadow: 0 0 10px #62f2b0;
+  animation: qrScanSweep 2s infinite ease-in-out;
+}
+
+@keyframes qrScanSweep {
+  0%, 100% {
+    top: 6%;
+  }
+  50% {
+    top: 90%;
+  }
+}
+
+.qr-scanner-status {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.clue-quote {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #fffaf0;
+  padding: 6px 4px;
+}
+
+/* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */
 .dev-step-bar {

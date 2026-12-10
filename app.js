@@ -25,9 +25,9 @@ const ENIGMAS = {
   },
   enigma3: {
     id: 3,
-    question: "Próximo Enigma (Em Construção)",
-    answer: null,
-    clue: ""
+    question: "Procurem pelo local onde a pista vos trouxe e encontrem o QR Code escondido.",
+    expectedQrText: "Ó sr. guarda só estava a ir buscar a minha bola",
+    clue: "Ó sr. guarda só estava a ir buscar a minha bola"
   }
 };
 
@@ -40,7 +40,8 @@ const screens = {
   clue1: document.getElementById("screen-clue-1"),
   enigma2: document.getElementById("screen-enigma-2"),
   clue2: document.getElementById("screen-clue-2"),
-  enigma3: document.getElementById("screen-enigma-3")
+  enigma3: document.getElementById("screen-enigma-3"),
+  clue3: document.getElementById("screen-clue-3")
 };
 
 const ui = {
@@ -82,6 +83,19 @@ const ui = {
   btnGotoEnigma3: document.getElementById("btn-goto-enigma-3"),
   btnReplayEnigma2: document.getElementById("btn-replay-enigma-2"),
   btnBackToStart: document.getElementById("btn-back-to-start"),
+  btnReplayEnigma3: document.getElementById("btn-replay-enigma-3"),
+  btnBackToStart3: document.getElementById("btn-back-to-start-3"),
+
+  btnOpenQrScanner: document.getElementById("btn-open-qr-scanner"),
+  btnCloseQrScanner: document.getElementById("btn-close-qr-scanner"),
+  btnQrFileFallback: document.getElementById("btn-qr-file-fallback"),
+  inputQrFile: document.getElementById("input-qr-file"),
+  qrScannerBox: document.getElementById("qr-scanner-box"),
+  qrVideo: document.getElementById("qr-video"),
+  qrCanvas: document.getElementById("qr-canvas"),
+  qrScannerStatus: document.getElementById("qr-scanner-status"),
+  enigma3Feedback: document.getElementById("enigma-3-feedback"),
+  clue3Text: document.getElementById("clue-3-text"),
 
   enigma2Question: document.getElementById("enigma-2-question"),
   enigma2StatusPill: document.getElementById("enigma-2-status-pill"),
@@ -122,6 +136,11 @@ const state = {
   enigma2VideoFile: null,
   enigma2VideoUrl: null,
   enigma2VideoDuration: 0,
+  enigma3Solved: false,
+  qrScanning: false,
+  qrStream: null,
+  qrRafId: null,
+  lastWrongQrAt: 0,
 
   sensorActive: false,
   sensorHasData: false,
@@ -247,6 +266,13 @@ function showScreen(screenKey) {
     ui.progressDots[2].className = "dot active";
   }
 
+  if (screenKey === "clue3") {
+    ui.progressBadge.textContent = "ENIGMA 3 CONCLUÍDO";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot done";
+  }
+
   updateDevStepBar(screenKey);
 }
 
@@ -266,13 +292,17 @@ function updateDevStepBar(screenKey) {
     if (step === "2") {
       if (screenKey === "enigma2") {
         btn.classList.add("active");
-      } else if (screenKey === "clue2" || screenKey === "enigma3") {
+      } else if (screenKey === "clue2" || screenKey === "enigma3" || screenKey === "clue3") {
         btn.classList.add("done");
       }
     }
 
-    if (step === "3" && screenKey === "enigma3") {
-      btn.classList.add("active");
+    if (step === "3") {
+      if (screenKey === "enigma3") {
+        btn.classList.add("active");
+      } else if (screenKey === "clue3") {
+        btn.classList.add("done");
+      }
     }
   });
 }
@@ -662,6 +692,171 @@ function submitEnigma2Video() {
 }
 
 /* =========================================================
+   LÓGICA DO ENIGMA 3 (QR CODE SCANNER)
+   ========================================================= */
+function resetEnigma3() {
+  stopQrScanner();
+  state.enigma3Solved = false;
+  state.lastWrongQrAt = 0;
+
+  ui.clue3Text.textContent = '"' + ENIGMAS.enigma3.clue + '"';
+  ui.btnOpenQrScanner.classList.remove("hidden");
+  ui.qrScannerBox.classList.add("hidden");
+  ui.qrScannerStatus.textContent = "Aponta a câmara para o QR Code...";
+  ui.enigma3Feedback.classList.add("hidden");
+  ui.enigma3Feedback.className = "feedback-banner hidden";
+  ui.inputQrFile.value = "";
+}
+
+async function startQrScanner() {
+  ui.enigma3Feedback.classList.add("hidden");
+  ui.btnOpenQrScanner.classList.add("hidden");
+  ui.qrScannerBox.classList.remove("hidden");
+  ui.qrScannerStatus.textContent = "A ligar a câmara...";
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    ui.qrScannerStatus.textContent =
+      "Câmara indisponível neste browser. Usa o botão de ler foto abaixo.";
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    });
+
+    state.qrStream = stream;
+    state.qrScanning = true;
+    ui.qrVideo.srcObject = stream;
+    await ui.qrVideo.play();
+    ui.qrScannerStatus.textContent = "Aponta a câmara para o QR Code...";
+    state.qrRafId = requestAnimationFrame(scanQrFrame);
+  } catch (err) {
+    ui.qrScannerStatus.textContent =
+      "Sem acesso à câmara. Aceita a permissão ou usa 'Ler QR Code de uma Foto'.";
+  }
+}
+
+function stopQrScanner() {
+  state.qrScanning = false;
+
+  if (state.qrRafId) {
+    cancelAnimationFrame(state.qrRafId);
+    state.qrRafId = null;
+  }
+
+  if (state.qrStream) {
+    state.qrStream.getTracks().forEach(function (track) {
+      track.stop();
+    });
+    state.qrStream = null;
+  }
+
+  ui.qrVideo.srcObject = null;
+}
+
+function scanQrFrame() {
+  if (!state.qrScanning) {
+    return;
+  }
+
+  if (
+    ui.qrVideo.readyState === ui.qrVideo.HAVE_ENOUGH_DATA &&
+    typeof window.jsQR === "function"
+  ) {
+    const width = ui.qrVideo.videoWidth;
+    const height = ui.qrVideo.videoHeight;
+
+    if (width > 0 && height > 0) {
+      ui.qrCanvas.width = width;
+      ui.qrCanvas.height = height;
+      const ctx = ui.qrCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(ui.qrVideo, 0, 0, width, height);
+      const imageData = ctx.getImageData(0, 0, width, height);
+      const code = window.jsQR(imageData.data, width, height, {
+        inversionAttempts: "dontInvert"
+      });
+
+      if (code && code.data) {
+        const matched = handleQrDecoded(code.data);
+        if (matched) {
+          return;
+        }
+      }
+    }
+  }
+
+  state.qrRafId = requestAnimationFrame(scanQrFrame);
+}
+
+function handleQrDecoded(rawText) {
+  const normalized = rawText.trim().toLowerCase();
+  const expected = ENIGMAS.enigma3.expectedQrText.trim().toLowerCase();
+
+  if (normalized === expected) {
+    state.enigma3Solved = true;
+    stopQrScanner();
+    playSuccessSound();
+    vibrateDevice([80, 50, 80, 50, 180]);
+
+    ui.qrScannerBox.classList.add("hidden");
+    ui.enigma3Feedback.textContent =
+      "📷 QR Code certo! A desbloquear a pista...";
+    ui.enigma3Feedback.className = "feedback-banner success";
+    ui.enigma3Feedback.classList.remove("hidden");
+
+    setTimeout(function () {
+      showScreen("clue3");
+    }, 800);
+    return true;
+  }
+
+  const now = Date.now();
+  if (now - state.lastWrongQrAt > 2000) {
+    state.lastWrongQrAt = now;
+    playErrorSound();
+    vibrateDevice([120, 60, 120]);
+    ui.enigma3Feedback.textContent =
+      "❌ Esse QR Code não é o da praxe! Continua à procura.";
+    ui.enigma3Feedback.className = "feedback-banner error";
+    ui.enigma3Feedback.classList.remove("hidden");
+  }
+  return false;
+}
+
+function decodeQrFromFile(file) {
+  if (!file || typeof window.jsQR !== "function") {
+    return;
+  }
+
+  const img = new Image();
+  const objectUrl = URL.createObjectURL(file);
+
+  img.onload = function () {
+    ui.qrCanvas.width = img.width;
+    ui.qrCanvas.height = img.height;
+    const ctx = ui.qrCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, img.width, img.height);
+    const imageData = ctx.getImageData(0, 0, img.width, img.height);
+    const code = window.jsQR(imageData.data, img.width, img.height);
+    URL.revokeObjectURL(objectUrl);
+
+    if (code && code.data) {
+      handleQrDecoded(code.data);
+    } else {
+      playErrorSound();
+      ui.enigma3Feedback.textContent =
+        "📷 Não foi possível detetar um QR Code nessa foto. Tenta mais perto!";
+      ui.enigma3Feedback.className = "feedback-banner error";
+      ui.enigma3Feedback.classList.remove("hidden");
+    }
+  };
+
+  img.src = objectUrl;
+}
+
+/* =========================================================
    UTILITÁRIOS
    ========================================================= */
 function clamp(value, min, max) {
@@ -699,6 +894,7 @@ ui.btnReplayEnigma1.addEventListener("click", function () {
 
 ui.btnGotoEnigma3.addEventListener("click", function () {
   ui.clue2Audio.pause();
+  resetEnigma3();
   showScreen("enigma3");
 });
 
@@ -737,6 +933,7 @@ ui.devStepButtons.forEach(function (btn) {
     ui.clue2Audio.pause();
 
     if (targetStep === "1") {
+      stopQrScanner();
       if (state.currentScreen === "enigma1") {
         stopEnigma1Loop();
         state.enigma1Solved = true;
@@ -752,6 +949,7 @@ ui.devStepButtons.forEach(function (btn) {
 
     if (targetStep === "2") {
       stopEnigma1Loop();
+      stopQrScanner();
       if (state.currentScreen === "enigma2") {
         state.enigma2Solved = true;
         playSuccessSound();
@@ -766,16 +964,52 @@ ui.devStepButtons.forEach(function (btn) {
     if (targetStep === "3") {
       stopEnigma1Loop();
       if (state.currentScreen === "enigma3") {
+        stopQrScanner();
+        state.enigma3Solved = true;
         playSuccessSound();
+        showScreen("clue3");
       } else {
+        resetEnigma3();
         showScreen("enigma3");
       }
     }
   });
 });
 
+ui.btnOpenQrScanner.addEventListener("click", function () {
+  ensureAudioContext();
+  startQrScanner();
+});
+
+ui.btnCloseQrScanner.addEventListener("click", function () {
+  stopQrScanner();
+  ui.qrScannerBox.classList.add("hidden");
+  ui.btnOpenQrScanner.classList.remove("hidden");
+});
+
+ui.btnQrFileFallback.addEventListener("click", function () {
+  ensureAudioContext();
+  ui.inputQrFile.click();
+});
+
+ui.inputQrFile.addEventListener("change", function (event) {
+  decodeQrFromFile(event.target.files[0]);
+});
+
+ui.btnReplayEnigma3.addEventListener("click", function () {
+  resetEnigma3();
+  showScreen("enigma3");
+});
+
 ui.btnBackToStart.addEventListener("click", function () {
   stopEnigma1Loop();
+  stopQrScanner();
+  showScreen("intro");
+});
+
+ui.btnBackToStart3.addEventListener("click", function () {
+  stopEnigma1Loop();
+  stopQrScanner();
   showScreen("intro");
 });
 

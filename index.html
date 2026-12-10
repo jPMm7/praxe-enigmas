@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -348,11 +348,72 @@
           </div>
           <div class="rule-item">
             <span class="rule-icon">📱</span>
-            <span>Assim que encontrarem o <strong>QR Code</strong>, leiam-no com a câmara do telemóvel</span>
+            <span>Assim que encontrarem o <strong>QR Code</strong>, carreguem no botão abaixo para o ler</span>
           </div>
         </div>
 
+        <button type="button" id="btn-open-qr-scanner" class="btn-primary">
+          📷 Encontrei o QR Code
+        </button>
+
+        <!-- Scanner de QR Code -->
+        <div id="qr-scanner-box" class="qr-scanner-box hidden">
+          <div class="qr-viewport">
+            <video id="qr-video" class="qr-video" playsinline muted></video>
+            <div class="qr-scan-frame" aria-hidden="true">
+              <span class="qr-scan-line"></span>
+            </div>
+          </div>
+          <canvas id="qr-canvas" class="hidden"></canvas>
+          <p class="qr-scanner-status" id="qr-scanner-status">
+            Aponta a câmara para o QR Code...
+          </p>
+          <input
+            type="file"
+            id="input-qr-file"
+            class="hidden"
+            accept="image/*"
+          />
+          <button type="button" id="btn-qr-file-fallback" class="btn-secondary">
+            🖼️ Ler QR Code de uma Foto
+          </button>
+          <button type="button" id="btn-close-qr-scanner" class="btn-link">
+            ✖️ Fechar Câmara
+          </button>
+        </div>
+
+        <!-- Mensagem de Feedback -->
+        <div class="feedback-banner hidden" id="enigma-3-feedback"></div>
+
         <button id="btn-back-to-start" class="btn-secondary">
+          🏠 Voltar ao Início
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 3B: PISTA DESBLOQUEADA (ENIGMA 3 OK)  -->
+    <!-- ========================================== -->
+    <section id="screen-clue-3" class="screen">
+      <div class="card christmas-card success-card">
+        <div class="ornament-icon" aria-hidden="true">⚽</div>
+        <p class="eyebrow">ENIGMA #03 CONCLUÍDO</p>
+        <h2 class="title">QR Code Validado!</h2>
+        <p class="subtitle">
+          Encontraram o QR Code certo! Aqui está a vossa próxima pista:
+        </p>
+
+        <div class="clue-box">
+          <span class="clue-tag">📜 PISTA DESBLOQUEADA</span>
+          <p class="clue-quote" id="clue-3-text">
+            "Ó sr. guarda só estava a ir buscar a minha bola"
+          </p>
+        </div>
+
+        <button id="btn-replay-enigma-3" class="btn-secondary">
+          🔄 Ler QR Code Novamente
+        </button>
+        <button id="btn-back-to-start-3" class="btn-secondary">
           🏠 Voltar ao Início
         </button>
       </div>
@@ -370,6 +431,7 @@
     </nav>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
