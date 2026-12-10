@@ -723,7 +723,6 @@ function updateLockUI(elapsedMs) {
 /* =========================================================
    LÓGICA DO DESAFIO 2 (VÍDEO DO SHOT)
    ========================================================= */
-function resetEnigma2() {
 function stopEnigma2WaitListeners() {
   if (state.enigma2WaitChannel && supabaseClient) {
     supabaseClient.removeChannel(state.enigma2WaitChannel);
