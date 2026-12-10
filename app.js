@@ -2154,7 +2154,7 @@ function initModeratorDistractionPanel() {
       ui.inputMiniPresetImage.click();
     });
 
-    ui.inputMiniPresetImage.addEventListener("change", function (event) {
+    ui.inputMiniPresetImage.addEventListener("change", async function (event) {
       const file = event.target.files[0];
       if (!file) {
         return;
@@ -2170,15 +2170,17 @@ function initModeratorDistractionPanel() {
         labelVal || "Foto #" + String(state.miniPresets.length + 1);
       const presetText = textVal || presetLabel;
       const newId = "custom-" + Date.now();
+      const blobUrl = URL.createObjectURL(file);
 
-      state.miniPresets.push({
+      const newPreset = {
         id: newId,
         label: presetLabel,
         text: presetText,
-        imageUrl: URL.createObjectURL(file),
+        imageUrl: blobUrl,
         file: file
-      });
+      };
 
+      state.miniPresets.push(newPreset);
       state.selectedMiniPresetId = newId;
       if (ui.miniPresetLabelInput) {
         ui.miniPresetLabelInput.value = "";
@@ -2188,6 +2190,46 @@ function initModeratorDistractionPanel() {
       }
       ui.inputMiniPresetImage.value = "";
       renderMiniPresetsList();
+
+      if (!supabaseClient) {
+        return;
+      }
+
+      ui.btnAddMiniPreset.disabled = true;
+      ui.btnAddMiniPreset.textContent = "⏳ A guardar foto...";
+
+      try {
+        const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+        const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+        const filePath =
+          Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+        const uploadRes = await supabaseClient.storage
+          .from(SUPABASE_CONFIG.distractionsBucket)
+          .upload(filePath, file, {
+            contentType: file.type || "image/jpeg",
+            upsert: false
+          });
+
+        if (uploadRes.error) {
+          throw uploadRes.error;
+        }
+
+        const publicUrlRes = supabaseClient.storage
+          .from(SUPABASE_CONFIG.distractionsBucket)
+          .getPublicUrl(filePath);
+
+        newPreset.imageUrl = publicUrlRes.data.publicUrl;
+        newPreset.file = null;
+        URL.revokeObjectURL(blobUrl);
+        saveMiniPresets();
+        renderMiniPresetsList();
+      } catch (err) {
+        // Mantém em memória para poder enviar mesmo se falhar o pré-upload
+      } finally {
+        ui.btnAddMiniPreset.disabled = false;
+        ui.btnAddMiniPreset.textContent = "➕ Adicionar Foto à Lista";
+      }
     });
   }
 
