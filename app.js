@@ -20,7 +20,8 @@ const ENIGMAS = {
     id: 2,
     question: "Gravem um vídeo de cada um a beber um bocado do shot (tem de se ver líquido a cair!).",
     minDurationSec: 1.5,
-    clue: "Pista do próximo enigma (podes personalizar esta pista no ficheiro app.js!)."
+    clueAudioSrc: "assets/pista2-russo.mp3",
+    clue: "Ouve com atenção a mensagem secreta para descobrires o próximo local."
   },
   enigma3: {
     id: 3,
@@ -90,6 +91,8 @@ const ui = {
   enigma2VideoPreview: document.getElementById("enigma-2-video-preview"),
   enigma2VideoMeta: document.getElementById("enigma-2-video-meta"),
   clue2Text: document.getElementById("clue-2-text"),
+  clue2Audio: document.getElementById("clue-2-audio"),
+  btnPlayClue2Audio: document.getElementById("btn-play-clue-2-audio"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -536,6 +539,7 @@ function resetEnigma2() {
 
   ui.enigma2Question.textContent = ENIGMAS.enigma2.question;
   ui.clue2Text.textContent = ENIGMAS.enigma2.clue;
+  ui.clue2Audio.src = ENIGMAS.enigma2.clueAudioSrc;
   ui.enigma2StatusPill.textContent = "Vídeo Obrigatório";
   ui.enigma2VideoPreview.removeAttribute("src");
   ui.enigma2VideoPreview.load();
@@ -661,12 +665,36 @@ ui.btnReplayEnigma1.addEventListener("click", function () {
 });
 
 ui.btnGotoEnigma3.addEventListener("click", function () {
+  ui.clue2Audio.pause();
   showScreen("enigma3");
 });
 
 ui.btnReplayEnigma2.addEventListener("click", function () {
+  ui.clue2Audio.pause();
   resetEnigma2();
   showScreen("enigma2");
+});
+
+ui.btnPlayClue2Audio.addEventListener("click", function () {
+  ui.clue2Audio.currentTime = 0;
+  ui.clue2Audio.play();
+});
+
+ui.clue2Audio.addEventListener("play", function () {
+  ui.btnPlayClue2Audio.textContent = "🔊 A reproduzir pista...";
+  ui.btnPlayClue2Audio.classList.add("is-playing");
+});
+
+ui.clue2Audio.addEventListener("ended", function () {
+  ui.btnPlayClue2Audio.textContent = "🔊 Ouvir Novamente";
+  ui.btnPlayClue2Audio.classList.remove("is-playing");
+});
+
+ui.clue2Audio.addEventListener("pause", function () {
+  if (!ui.clue2Audio.ended) {
+    ui.btnPlayClue2Audio.textContent = "🔊 Ouvir Pista em Áudio";
+    ui.btnPlayClue2Audio.classList.remove("is-playing");
+  }
 });
 
 ui.btnBackToStart.addEventListener("click", function () {

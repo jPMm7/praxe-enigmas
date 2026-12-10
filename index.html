@@ -291,10 +291,23 @@
         </p>
 
         <div class="clue-box">
-          <span class="clue-tag">📍 PISTA PARA O ENIGMA #03</span>
+          <span class="clue-tag">🎧 PISTA EM ÁUDIO PARA O ENIGMA #03</span>
           <p class="clue-text" id="clue-2-text">
-            Pista do próximo enigma (podes personalizar esta pista no ficheiro app.js!).
+            Ouve com atenção a mensagem secreta para descobrires o próximo local.
           </p>
+          <div class="audio-clue-wrapper">
+            <button type="button" id="btn-play-clue-2-audio" class="btn-audio-clue">
+              🔊 Ouvir Pista em Áudio
+            </button>
+            <audio
+              id="clue-2-audio"
+              class="clue-audio-player"
+              controls
+              playsinline
+              preload="auto"
+              src="assets/pista2-russo.mp3"
+            ></audio>
+          </div>
         </div>
 
         <button id="btn-goto-enigma-3" class="btn-primary">
