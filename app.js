@@ -187,6 +187,11 @@ const ui = {
   distractionTextGroup: document.getElementById("distraction-text-group"),
   distractionPhotoGroup: document.getElementById("distraction-photo-group"),
   distractionRedirectGroup: document.getElementById("distraction-redirect-group"),
+  distractionMiniGroup: document.getElementById("distraction-mini-group"),
+  miniPresetsList: document.getElementById("mini-presets-list"),
+  miniPresetLabelInput: document.getElementById("mini-preset-label-input"),
+  inputMiniPresetImage: document.getElementById("input-mini-preset-image"),
+  btnAddMiniPreset: document.getElementById("btn-add-mini-preset"),
   modDistractionTitle: document.getElementById("mod-distraction-title"),
   modDistractionRedirectUrl: document.getElementById("mod-distraction-redirect-url"),
   inputDistractionImage: document.getElementById("input-distraction-image"),
@@ -201,6 +206,10 @@ const ui = {
   distractionPopupTitle: document.getElementById("distraction-popup-title"),
   distractionPopupImg: document.getElementById("distraction-popup-img"),
   btnCloseDistractionPopup: document.getElementById("btn-close-distraction-popup"),
+  miniDistractionToast: document.getElementById("mini-distraction-toast"),
+  miniToastImg: document.getElementById("mini-toast-img"),
+  miniToastText: document.getElementById("mini-toast-text"),
+  btnCloseMiniToast: document.getElementById("btn-close-mini-toast"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -236,6 +245,16 @@ const state = {
   distractionFile: null,
   distractionPreviewUrl: null,
   distractionMode: "photo",
+  selectedMiniPresetId: "guarda-rios",
+  miniPresets: [
+    {
+      id: "guarda-rios",
+      label: "Guarda Rios",
+      text: "Letícia a 20 Km de si",
+      imageUrl: "assets/guarda-rios.jpg",
+      file: null
+    }
+  ],
   distractionSending: false,
   distractionChannel: null,
   distractionPollTimer: null,
@@ -1872,6 +1891,52 @@ function initModeratorVideoInbox() {
 /* =========================================================
    PAINEL DE DISTRAÇÕES (MOD) E POP-UP (JOGADORES)
    ========================================================= */
+function renderMiniPresetsList() {
+  if (!ui.miniPresetsList) {
+    return;
+  }
+
+  ui.miniPresetsList.innerHTML = "";
+  state.miniPresets.forEach(function (preset) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className =
+      "mini-preset-item" +
+      (preset.id === state.selectedMiniPresetId ? " active" : "");
+
+    const thumb = document.createElement("img");
+    thumb.className = "mini-preset-thumb";
+    thumb.src = preset.imageUrl;
+    thumb.alt = preset.label;
+
+    const meta = document.createElement("div");
+    meta.className = "mini-preset-meta";
+
+    const label = document.createElement("span");
+    label.className = "mini-preset-label";
+    label.textContent = preset.label;
+
+    const sub = document.createElement("span");
+    sub.className = "mini-preset-sub";
+    sub.textContent = preset.text || "Toca para selecionar";
+
+    meta.appendChild(label);
+    meta.appendChild(sub);
+    item.appendChild(thumb);
+    item.appendChild(meta);
+
+    item.addEventListener("click", function () {
+      state.selectedMiniPresetId = preset.id;
+      if (ui.modDistractionTitle && preset.text) {
+        ui.modDistractionTitle.value = preset.text;
+      }
+      renderMiniPresetsList();
+    });
+
+    ui.miniPresetsList.appendChild(item);
+  });
+}
+
 function setDistractionMode(mode) {
   state.distractionMode = mode;
 
@@ -1888,11 +1953,23 @@ function setDistractionMode(mode) {
   if (ui.distractionPhotoGroup) {
     ui.distractionPhotoGroup.classList.toggle(
       "hidden",
-      mode === "text" || mode === "redirect"
+      mode === "text" || mode === "redirect" || mode === "mini"
     );
   }
   if (ui.distractionRedirectGroup) {
     ui.distractionRedirectGroup.classList.toggle("hidden", mode !== "redirect");
+  }
+  if (ui.distractionMiniGroup) {
+    ui.distractionMiniGroup.classList.toggle("hidden", mode !== "mini");
+  }
+  if (mode === "mini") {
+    const currentPreset = state.miniPresets.find(function (p) {
+      return p.id === state.selectedMiniPresetId;
+    });
+    if (currentPreset && ui.modDistractionTitle && !ui.modDistractionTitle.value.trim()) {
+      ui.modDistractionTitle.value = currentPreset.text;
+    }
+    renderMiniPresetsList();
   }
   if (ui.modDistractionFeedback) {
     ui.modDistractionFeedback.classList.add("hidden");
@@ -1952,6 +2029,44 @@ function initModeratorDistractionPanel() {
   ui.btnSendDistraction.addEventListener("click", function () {
     sendDistractionPopup();
   });
+
+  if (ui.btnAddMiniPreset && ui.inputMiniPresetImage) {
+    ui.btnAddMiniPreset.addEventListener("click", function () {
+      ui.inputMiniPresetImage.click();
+    });
+
+    ui.inputMiniPresetImage.addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (!file) {
+        return;
+      }
+
+      const labelVal = ui.miniPresetLabelInput
+        ? ui.miniPresetLabelInput.value.trim()
+        : "";
+      const presetLabel =
+        labelVal || "Foto #" + String(state.miniPresets.length + 1);
+      const presetText = ui.modDistractionTitle
+        ? ui.modDistractionTitle.value.trim()
+        : "";
+      const newId = "custom-" + Date.now();
+
+      state.miniPresets.push({
+        id: newId,
+        label: presetLabel,
+        text: presetText,
+        imageUrl: URL.createObjectURL(file),
+        file: file
+      });
+
+      state.selectedMiniPresetId = newId;
+      if (ui.miniPresetLabelInput) {
+        ui.miniPresetLabelInput.value = "";
+      }
+      ui.inputMiniPresetImage.value = "";
+      renderMiniPresetsList();
+    });
+  }
 
   initModeratorDismissalListener();
 }
@@ -2060,11 +2175,24 @@ async function sendDistractionPopup() {
       ? ui.modDistractionRedirectUrl.value.trim()
       : "";
   const needsPhoto = mode === "photo" || mode === "both";
-  const needsText = mode === "text" || mode === "both";
+  const needsText = mode === "text" || mode === "both" || mode === "mini";
   const needsRedirect = mode === "redirect";
+  const isMini = mode === "mini";
+  const selectedMiniPreset = isMini
+    ? state.miniPresets.find(function (p) {
+        return p.id === state.selectedMiniPresetId;
+      })
+    : null;
 
   if (needsPhoto && !state.distractionFile) {
     ui.modDistractionFeedback.textContent = "🖼️ Escolhe primeiro uma foto!";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+    ui.modDistractionFeedback.classList.remove("hidden");
+    return;
+  }
+
+  if (isMini && !selectedMiniPreset) {
+    ui.modDistractionFeedback.textContent = "🫧 Escolhe uma foto da lista!";
     ui.modDistractionFeedback.className = "feedback-banner error";
     ui.modDistractionFeedback.classList.remove("hidden");
     return;
@@ -2092,18 +2220,22 @@ async function sendDistractionPopup() {
 
   try {
     let imageUrl = "";
+    const fileToUpload = needsPhoto
+      ? state.distractionFile
+      : isMini && selectedMiniPreset
+      ? selectedMiniPreset.file
+      : null;
 
-    if (needsPhoto && state.distractionFile) {
-      const file = state.distractionFile;
-      const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+    if (fileToUpload) {
+      const extMatch = fileToUpload.name.match(/\.([a-zA-Z0-9]+)$/);
       const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
       const filePath =
         Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
 
       const uploadRes = await supabaseClient.storage
         .from(SUPABASE_CONFIG.distractionsBucket)
-        .upload(filePath, file, {
-          contentType: file.type || "image/jpeg",
+        .upload(filePath, fileToUpload, {
+          contentType: fileToUpload.type || "image/jpeg",
           upsert: false
         });
 
@@ -2115,6 +2247,9 @@ async function sendDistractionPopup() {
         .from(SUPABASE_CONFIG.distractionsBucket)
         .getPublicUrl(filePath);
       imageUrl = publicUrlRes.data.publicUrl;
+    } else if (isMini && selectedMiniPreset) {
+      imageUrl = new URL(selectedMiniPreset.imageUrl, window.location.href).href;
+      selectedMiniPreset.text = title;
     }
 
     const insertRes = await supabaseClient
@@ -2122,7 +2257,8 @@ async function sendDistractionPopup() {
       .insert({
         title: title,
         image_url: imageUrl,
-        redirect_url: redirectUrl
+        redirect_url: redirectUrl,
+        popup_style: isMini ? "mini" : "modal"
       });
 
     if (insertRes.error) {
@@ -2172,6 +2308,22 @@ function showPlayerDistractionPopup(row) {
   vibrateDevice([120, 60, 120, 60, 180]);
   playLockTickSound();
 
+  if (row.popup_style === "mini" && ui.miniDistractionToast) {
+    if (ui.miniToastImg) {
+      if (row.image_url) {
+        ui.miniToastImg.src = row.image_url;
+        ui.miniToastImg.classList.remove("hidden");
+      } else {
+        ui.miniToastImg.classList.add("hidden");
+      }
+    }
+    if (ui.miniToastText) {
+      ui.miniToastText.textContent = state.lastSeenDistractionTitle;
+    }
+    ui.miniDistractionToast.classList.remove("hidden");
+    return;
+  }
+
   if (row.title && row.title.trim()) {
     ui.distractionPopupTitle.textContent = row.title.trim();
     ui.distractionPopupTitle.classList.remove("hidden");
@@ -2198,6 +2350,18 @@ async function initPlayerDistractionListener() {
   if (ui.btnCloseDistractionPopup) {
     ui.btnCloseDistractionPopup.addEventListener("click", async function () {
       ui.distractionPopupOverlay.classList.add("hidden");
+      if (supabaseClient && state.lastSeenDistractionId) {
+        await supabaseClient.from(SUPABASE_CONFIG.dismissalsTable).insert({
+          distraction_id: state.lastSeenDistractionId,
+          distraction_title: state.lastSeenDistractionTitle
+        });
+      }
+    });
+  }
+
+  if (ui.btnCloseMiniToast) {
+    ui.btnCloseMiniToast.addEventListener("click", async function () {
+      ui.miniDistractionToast.classList.add("hidden");
       if (supabaseClient && state.lastSeenDistractionId) {
         await supabaseClient.from(SUPABASE_CONFIG.dismissalsTable).insert({
           distraction_id: state.lastSeenDistractionId,
@@ -2238,7 +2402,7 @@ async function initPlayerDistractionListener() {
   state.distractionPollTimer = setInterval(async function () {
     const res = await supabaseClient
       .from(SUPABASE_CONFIG.distractionsTable)
-      .select("id, title, image_url, redirect_url")
+      .select("id, title, image_url, redirect_url, popup_style")
       .order("created_at", { ascending: false })
       .limit(1);
 

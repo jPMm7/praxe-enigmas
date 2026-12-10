@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -626,6 +626,32 @@
         <button type="button" class="distraction-tab" data-d-mode="redirect">
           🔗 Redirect
         </button>
+        <button type="button" class="distraction-tab" data-d-mode="mini">
+          🫧 Mini Pop-Up
+        </button>
+      </div>
+
+      <div id="distraction-mini-group" class="distraction-input-group hidden">
+        <span class="mod-dismissals-label">Escolhe uma foto da lista:</span>
+        <div id="mini-presets-list" class="mini-presets-list"></div>
+        <div class="mini-preset-add-row">
+          <input
+            type="text"
+            id="mini-preset-label-input"
+            class="text-answer-input"
+            placeholder="Label da nova foto (ex: Guarda Rios)"
+            autocomplete="off"
+          />
+          <input
+            type="file"
+            id="input-mini-preset-image"
+            class="hidden"
+            accept="image/*"
+          />
+          <button type="button" id="btn-add-mini-preset" class="btn-secondary">
+            ➕ Adicionar Foto à Lista
+          </button>
+        </div>
       </div>
 
       <div id="distraction-redirect-group" class="distraction-input-group hidden">
@@ -692,8 +718,17 @@
     </div>
   </div>
 
+  <!-- Mini Pop-up flutuante (círculo pequeno + texto + X pequeno) -->
+  <div id="mini-distraction-toast" class="mini-distraction-toast hidden" role="dialog" aria-label="Notificação">
+    <img id="mini-toast-img" class="mini-toast-img" alt="Avatar" />
+    <span id="mini-toast-text" class="mini-toast-text"></span>
+    <button type="button" id="btn-close-mini-toast" class="mini-toast-close" aria-label="Fechar">
+      ✕
+    </button>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
