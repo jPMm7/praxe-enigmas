@@ -1204,6 +1204,37 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.mod-dismissals-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(245, 204, 108, 0.28);
+}
+
+.mod-dismissals-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.mod-dismissals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.mod-dismissal-item {
+  font-size: 0.78rem;
+  color: #e9f2ee;
+  background: rgba(5, 16, 12, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
 /* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */

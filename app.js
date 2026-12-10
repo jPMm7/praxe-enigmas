@@ -7,7 +7,8 @@ const SUPABASE_CONFIG = {
   bucket: "shot-videos",
   table: "video_submissions",
   distractionsBucket: "distraction-images",
-  distractionsTable: "distractions"
+  distractionsTable: "distractions",
+  dismissalsTable: "distraction_dismissals"
 };
 
 const supabaseClient =
@@ -187,6 +188,8 @@ const ui = {
   modDistractionPreview: document.getElementById("mod-distraction-preview"),
   btnSendDistraction: document.getElementById("btn-send-distraction"),
   modDistractionFeedback: document.getElementById("mod-distraction-feedback"),
+  modDismissalAlert: document.getElementById("mod-dismissal-alert"),
+  modDismissalsList: document.getElementById("mod-dismissals-list"),
 
   distractionPopupOverlay: document.getElementById("distraction-popup-overlay"),
   distractionPopupTitle: document.getElementById("distraction-popup-title"),
@@ -230,6 +233,9 @@ const state = {
   distractionChannel: null,
   distractionPollTimer: null,
   lastSeenDistractionId: null,
+  lastSeenDistractionTitle: "",
+  lastSeenDismissalId: null,
+  dismissalChannel: null,
   enigma3Solved: false,
   qrScanning: false,
   qrStream: null,
@@ -1891,6 +1897,97 @@ function initModeratorDistractionPanel() {
   ui.btnSendDistraction.addEventListener("click", function () {
     sendDistractionPopup();
   });
+
+  initModeratorDismissalListener();
+}
+
+async function loadModeratorDismissals(notifyIfNew) {
+  if (!supabaseClient || !ui.modDismissalsList) {
+    return;
+  }
+
+  const res = await supabaseClient
+    .from(SUPABASE_CONFIG.dismissalsTable)
+    .select("*")
+    .order("dismissed_at", { ascending: false })
+    .limit(10);
+
+  if (res.error) {
+    return;
+  }
+
+  const rows = res.data || [];
+  if (rows.length === 0) {
+    ui.modDismissalsList.innerHTML =
+      '<p class="mod-empty-text">Ainda ninguém fechou um pop-up.</p>';
+    return;
+  }
+
+  const newest = rows[0];
+  if (
+    notifyIfNew &&
+    state.lastSeenDismissalId &&
+    newest.id !== state.lastSeenDismissalId
+  ) {
+    vibrateDevice([100, 50, 100]);
+    playLockTickSound();
+    if (ui.modDismissalAlert) {
+      const label = newest.distraction_title
+        ? ' ("' + newest.distraction_title + '")'
+        : "";
+      ui.modDismissalAlert.textContent =
+        "🔔 Um jogador acabou de fechar o pop-up" + label + "!";
+      ui.modDismissalAlert.classList.remove("hidden");
+    }
+  }
+  state.lastSeenDismissalId = newest.id;
+
+  ui.modDismissalsList.innerHTML = "";
+  rows.forEach(function (row) {
+    const item = document.createElement("div");
+    item.className = "mod-dismissal-item";
+    const timeStr = new Date(row.dismissed_at).toLocaleTimeString("pt-PT", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    const titlePart = row.distraction_title
+      ? ' — "' + row.distraction_title + '"'
+      : "";
+    item.textContent = "✅ Fechado às " + timeStr + titlePart;
+    ui.modDismissalsList.appendChild(item);
+  });
+}
+
+function initModeratorDismissalListener() {
+  if (!supabaseClient) {
+    return;
+  }
+
+  loadModeratorDismissals(false);
+
+  try {
+    state.dismissalChannel = supabaseClient
+      .channel("mod-dismissals")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: SUPABASE_CONFIG.dismissalsTable
+        },
+        function () {
+          loadModeratorDismissals(true);
+        }
+      )
+      .subscribe();
+  } catch (err) {
+    // Fallback de polling abaixo
+  }
+
+  setInterval(function () {
+    loadModeratorDismissals(true);
+  }, 4000);
 }
 
 async function sendDistractionPopup() {
@@ -1961,6 +2058,7 @@ function showPlayerDistractionPopup(row) {
   }
 
   state.lastSeenDistractionId = row.id;
+  state.lastSeenDistractionTitle = row.title ? row.title.trim() : "";
   vibrateDevice([120, 60, 120, 60, 180]);
   playLockTickSound();
 
@@ -1981,8 +2079,14 @@ async function initPlayerDistractionListener() {
   }
 
   if (ui.btnCloseDistractionPopup) {
-    ui.btnCloseDistractionPopup.addEventListener("click", function () {
+    ui.btnCloseDistractionPopup.addEventListener("click", async function () {
       ui.distractionPopupOverlay.classList.add("hidden");
+      if (supabaseClient && state.lastSeenDistractionId) {
+        await supabaseClient.from(SUPABASE_CONFIG.dismissalsTable).insert({
+          distraction_id: state.lastSeenDistractionId,
+          distraction_title: state.lastSeenDistractionTitle
+        });
+      }
     });
   }
 
