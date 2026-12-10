@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="styles.css?v=40" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -855,12 +855,22 @@
         />
         <input
           type="file"
+          id="input-help-photo-camera"
+          class="hidden"
+          accept="image/*"
+          capture="environment"
+        />
+        <input
+          type="file"
           id="input-help-photo"
           class="hidden"
           accept="image/*"
         />
+        <button type="button" id="btn-capture-help-photo" class="btn-secondary">
+          📸 Tirar Foto Agora
+        </button>
         <button type="button" id="btn-pick-help-photo" class="btn-secondary">
-          📸 Tirar / Escolher Foto da Pose
+          📁 Escolher Foto da Galeria
         </button>
         <img
           id="help-photo-preview"
@@ -891,6 +901,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=39"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

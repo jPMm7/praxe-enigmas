@@ -237,7 +237,9 @@ const ui = {
   helpRefImg: document.getElementById("help-ref-img"),
   helpFormGroup: document.getElementById("help-form-group"),
   helpTeamName: document.getElementById("help-team-name"),
+  inputHelpPhotoCamera: document.getElementById("input-help-photo-camera"),
   inputHelpPhoto: document.getElementById("input-help-photo"),
+  btnCaptureHelpPhoto: document.getElementById("btn-capture-help-photo"),
   btnPickHelpPhoto: document.getElementById("btn-pick-help-photo"),
   helpPhotoPreview: document.getElementById("help-photo-preview"),
   btnSubmitHelp: document.getElementById("btn-submit-help"),
@@ -1334,12 +1336,21 @@ function decodeQrFromFile(file) {
   const objectUrl = URL.createObjectURL(file);
 
   img.onload = function () {
-    ui.qrCanvas.width = img.width;
-    ui.qrCanvas.height = img.height;
+    const maxDim = 1200;
+    let drawW = img.width;
+    let drawH = img.height;
+    if (drawW > maxDim || drawH > maxDim) {
+      const scale = Math.min(maxDim / drawW, maxDim / drawH);
+      drawW = Math.round(drawW * scale);
+      drawH = Math.round(drawH * scale);
+    }
+
+    ui.qrCanvas.width = drawW;
+    ui.qrCanvas.height = drawH;
     const ctx = ui.qrCanvas.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, img.width, img.height);
-    const imageData = ctx.getImageData(0, 0, img.width, img.height);
-    const code = window.jsQR(imageData.data, img.width, img.height);
+    ctx.drawImage(img, 0, 0, drawW, drawH);
+    const imageData = ctx.getImageData(0, 0, drawW, drawH);
+    const code = window.jsQR(imageData.data, drawW, drawH);
     URL.revokeObjectURL(objectUrl);
 
     if (code && code.data) {
@@ -1457,6 +1468,8 @@ ui.btnStartEnigma1.addEventListener("click", async function () {
 if (ui.btnRequestGyroPermission) {
   ui.btnRequestGyroPermission.addEventListener("click", async function () {
     ensureAudioContext();
+    window.removeEventListener("deviceorientation", handleDeviceOrientation, true);
+    state.sensorActive = false;
     const ok = await requestGyroscopePermission();
     if (ok) {
       ui.sensorStatusPill.textContent = "Giroscópio Ativo";
@@ -1503,7 +1516,13 @@ ui.btnReplayEnigma2.addEventListener("click", function () {
 
 ui.btnPlayClue2Audio.addEventListener("click", function () {
   ui.clue2Audio.currentTime = 0;
-  ui.clue2Audio.play();
+  const playPromise = ui.clue2Audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(function () {
+      ui.clue2AudioStatus.textContent = "Toca novamente (verifica o som)";
+      ui.btnPlayClue2Audio.classList.remove("is-playing");
+    });
+  }
 });
 
 ui.clue2Audio.addEventListener("play", function () {
@@ -3309,6 +3328,9 @@ function resetPlayerHelpModal(keepPose) {
   ui.helpHintBox.classList.add("hidden");
   ui.helpFeedback.classList.add("hidden");
   ui.inputHelpPhoto.value = "";
+  if (ui.inputHelpPhotoCamera) {
+    ui.inputHelpPhotoCamera.value = "";
+  }
 }
 
 function handleHelpRequestUpdate(row) {
@@ -3478,25 +3500,37 @@ function initPlayerHelpModal() {
     }
   });
 
+  function handleHelpPhotoSelected(file) {
+    if (!file) {
+      return;
+    }
+    if (state.helpPhotoPreviewUrl) {
+      URL.revokeObjectURL(state.helpPhotoPreviewUrl);
+    }
+    state.helpPhotoFile = file;
+    state.helpPhotoPreviewUrl = URL.createObjectURL(file);
+    ui.helpPhotoPreview.src = state.helpPhotoPreviewUrl;
+    ui.helpPhotoPreview.classList.remove("hidden");
+    ui.btnSubmitHelp.classList.remove("hidden");
+    ui.helpFeedback.classList.add("hidden");
+  }
+
+  if (ui.btnCaptureHelpPhoto && ui.inputHelpPhotoCamera) {
+    ui.btnCaptureHelpPhoto.addEventListener("click", function () {
+      ui.inputHelpPhotoCamera.click();
+    });
+    ui.inputHelpPhotoCamera.addEventListener("change", function (event) {
+      handleHelpPhotoSelected(event.target.files[0]);
+    });
+  }
+
   if (ui.btnPickHelpPhoto && ui.inputHelpPhoto) {
     ui.btnPickHelpPhoto.addEventListener("click", function () {
       ui.inputHelpPhoto.click();
     });
 
     ui.inputHelpPhoto.addEventListener("change", function (event) {
-      const file = event.target.files[0];
-      if (!file) {
-        return;
-      }
-      if (state.helpPhotoPreviewUrl) {
-        URL.revokeObjectURL(state.helpPhotoPreviewUrl);
-      }
-      state.helpPhotoFile = file;
-      state.helpPhotoPreviewUrl = URL.createObjectURL(file);
-      ui.helpPhotoPreview.src = state.helpPhotoPreviewUrl;
-      ui.helpPhotoPreview.classList.remove("hidden");
-      ui.btnSubmitHelp.classList.remove("hidden");
-      ui.helpFeedback.classList.add("hidden");
+      handleHelpPhotoSelected(event.target.files[0]);
     });
   }
 
