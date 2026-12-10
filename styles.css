@@ -1610,6 +1610,60 @@ body {
   transform: scale(1.1);
 }
 
+.btn-expand-team {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--accent-gold);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.timeline-stages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.timeline-stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.timeline-stage-row.is-done {
+  color: #9bf0c5;
+  background: rgba(34, 160, 107, 0.14);
+}
+
+.timeline-stage-row.is-current {
+  color: #fffaf0;
+  font-weight: 800;
+  background: rgba(245, 204, 108, 0.18);
+  border: 1px solid rgba(245, 204, 108, 0.55);
+}
+
+.timeline-here-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  color: #0b1d16;
+  flex-shrink: 0;
+}
+
 /* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */

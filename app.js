@@ -214,6 +214,7 @@ const ui = {
   btnToggleTimelinePanel: document.getElementById("btn-toggle-timeline-panel"),
   modTeamsBadge: document.getElementById("mod-teams-badge"),
   modTimelinePanel: document.getElementById("mod-timeline-panel"),
+  btnExpandAllTimeline: document.getElementById("btn-expand-all-timeline"),
   btnRefreshModTimeline: document.getElementById("btn-refresh-mod-timeline"),
   modTimelineList: document.getElementById("mod-timeline-list"),
 
@@ -307,6 +308,8 @@ const state = {
   teamId: null,
   teamName: "",
   modTimelineChannel: null,
+  timelineExpandAll: false,
+  expandedTeamIds: {},
   enigma1Running: false,
   enigma1Solved: false,
   enigma2Solved: false,
@@ -3695,6 +3698,17 @@ function initModeratorHelpInbox() {
 /* =========================================================
    TIMELINE DE PROGRESSO DAS EQUIPAS (SUPABASE)
    ========================================================= */
+const TIMELINE_STAGES = [
+  { key: "enigma1", step: 1, label: "1. Enigma #01 — Giroscópio" },
+  { key: "clue1", step: 2, label: "1B. Pista #01 — Link Moovit" },
+  { key: "enigma2", step: 3, label: "2. Desafio #02 — Vídeo do Shot" },
+  { key: "clue2", step: 4, label: "2B. Pista #02 — Áudio em Russo" },
+  { key: "enigma3", step: 5, label: "3. Enigma #03 — Scanner QR Code" },
+  { key: "clue3", step: 6, label: "3B. Pista #03 — Spot da Bola" },
+  { key: "enigma4", step: 7, label: "4. Enigma #04 — Mensagem + Almofariz" },
+  { key: "enigma5", step: 9, label: "5. Enigma #05 — Pica-Pau Amarelo" }
+];
+
 async function syncTeamProgress(screenKey) {
   if (!supabaseClient || isModeratorHost() || !state.teamId || !state.teamName) {
     return;
@@ -3806,6 +3820,64 @@ async function loadModeratorTimeline() {
     card.appendChild(top);
     card.appendChild(metaRow);
     card.appendChild(track);
+
+    const isExpanded =
+      state.timelineExpandAll || Boolean(state.expandedTeamIds[row.id]);
+
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "btn-expand-team";
+    expandBtn.textContent = isExpanded
+      ? "🔼 Esconder etapas"
+      : "🔽 Ver etapas / página atual";
+    expandBtn.addEventListener("click", function () {
+      if (state.timelineExpandAll) {
+        state.timelineExpandAll = false;
+        if (ui.btnExpandAllTimeline) {
+          ui.btnExpandAllTimeline.textContent = "🔎 Expandir";
+        }
+        state.expandedTeamIds = {};
+      } else {
+        state.expandedTeamIds[row.id] = !state.expandedTeamIds[row.id];
+      }
+      loadModeratorTimeline();
+    });
+    card.appendChild(expandBtn);
+
+    if (isExpanded) {
+      const stagesList = document.createElement("div");
+      stagesList.className = "timeline-stages-list";
+      const currentStep = typeof row.stage_step === "number" ? row.stage_step : meta.step;
+
+      TIMELINE_STAGES.forEach(function (st) {
+        const stRow = document.createElement("div");
+        stRow.className = "timeline-stage-row";
+
+        const isCurrent =
+          row.current_screen === st.key || currentStep === st.step;
+        const isDone = currentStep > st.step;
+
+        const icon = isDone ? "✅ " : isCurrent ? "📍 " : "○ ";
+        const textSpan = document.createElement("span");
+        textSpan.textContent = icon + st.label;
+        stRow.appendChild(textSpan);
+
+        if (isDone) {
+          stRow.classList.add("is-done");
+        } else if (isCurrent) {
+          stRow.classList.add("is-current");
+          const herePill = document.createElement("span");
+          herePill.className = "timeline-here-pill";
+          herePill.textContent = "ESTÃO AQUI";
+          stRow.appendChild(herePill);
+        }
+
+        stagesList.appendChild(stRow);
+      });
+
+      card.appendChild(stagesList);
+    }
+
     ui.modTimelineList.appendChild(card);
   });
 }
@@ -3821,6 +3893,16 @@ function initModeratorTimeline() {
       loadModeratorTimeline();
     }
   });
+
+  if (ui.btnExpandAllTimeline) {
+    ui.btnExpandAllTimeline.addEventListener("click", function () {
+      state.timelineExpandAll = !state.timelineExpandAll;
+      ui.btnExpandAllTimeline.textContent = state.timelineExpandAll
+        ? "🔼 Recolher"
+        : "🔎 Expandir";
+      loadModeratorTimeline();
+    });
+  }
 
   if (ui.btnRefreshModTimeline) {
     ui.btnRefreshModTimeline.addEventListener("click", function () {

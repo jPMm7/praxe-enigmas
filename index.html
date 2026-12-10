@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -620,9 +620,14 @@
     <section id="mod-timeline-panel" class="mod-videos-panel hidden" aria-label="Progresso das equipas">
       <div class="mod-panel-header">
         <span class="clue-tag">🧭 TIMELINE DAS EQUIPAS (TEMPO REAL)</span>
-        <button type="button" id="btn-refresh-mod-timeline" class="btn-link">
-          🔄 Atualizar
-        </button>
+        <div class="mod-video-header-right">
+          <button type="button" id="btn-expand-all-timeline" class="btn-link">
+            🔎 Expandir
+          </button>
+          <button type="button" id="btn-refresh-mod-timeline" class="btn-link">
+            🔄 Atualizar
+          </button>
+        </div>
       </div>
       <div id="mod-timeline-list" class="mod-videos-list">
         <p class="mod-empty-text">Ainda nenhuma equipa começou.</p>
@@ -886,6 +891,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=38"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>
