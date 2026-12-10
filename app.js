@@ -125,6 +125,7 @@ const ui = {
   lockBarFill: document.getElementById("lock-bar-fill"),
 
   btnStartEnigma1: document.getElementById("btn-start-enigma-1"),
+  btnRequestGyroPermission: document.getElementById("btn-request-gyro-permission"),
   btnGotoEnigma2: document.getElementById("btn-goto-enigma-2"),
   btnReplayEnigma1: document.getElementById("btn-replay-enigma-1"),
   btnGotoEnigma3: document.getElementById("btn-goto-enigma-3"),
@@ -1340,6 +1341,29 @@ ui.btnStartEnigma1.addEventListener("click", async function () {
   showScreen("enigma1");
   startEnigma1Loop();
 });
+
+if (ui.btnRequestGyroPermission) {
+  ui.btnRequestGyroPermission.addEventListener("click", async function () {
+    ensureAudioContext();
+    const ok = await requestGyroscopePermission();
+    if (ok) {
+      ui.sensorStatusPill.textContent = "Giroscópio Ativo";
+      ui.enigma1Feedback.textContent = "✅ Permissão do giroscópio ativada!";
+      ui.enigma1Feedback.className = "feedback-banner success";
+      ui.enigma1Feedback.classList.remove("hidden");
+      setTimeout(function () {
+        if (!state.enigma1Solved) {
+          ui.enigma1Feedback.classList.add("hidden");
+        }
+      }, 2000);
+    } else {
+      ui.enigma1Feedback.textContent =
+        "❌ Sem permissão do giroscópio. No iPhone, fecha o separador ou ativa em Definições → Safari.";
+      ui.enigma1Feedback.className = "feedback-banner error";
+      ui.enigma1Feedback.classList.remove("hidden");
+    }
+  });
+}
 
 ui.btnGotoEnigma2.addEventListener("click", function () {
   stopEnigma1Loop();
