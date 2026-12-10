@@ -256,6 +256,7 @@ const state = {
     }
   ],
   distractionSending: false,
+  miniToastZIndex: 9998,
   distractionChannel: null,
   distractionPollTimer: null,
   lastSeenDistractionId: null,
@@ -2285,6 +2286,62 @@ async function sendDistractionPopup() {
   }
 }
 
+function spawnStackableMiniToast(row) {
+  const toast = document.createElement("div");
+  toast.className = "mini-distraction-toast";
+  toast.setAttribute("role", "dialog");
+  toast.setAttribute("aria-label", "Notificação");
+  state.miniToastZIndex += 1;
+  toast.style.zIndex = String(state.miniToastZIndex);
+
+  if (row.image_url) {
+    const img = document.createElement("img");
+    img.className = "mini-toast-img";
+    img.src = row.image_url;
+    img.alt = "Avatar";
+    toast.appendChild(img);
+  }
+
+  const text = document.createElement("span");
+  text.className = "mini-toast-text";
+  text.textContent = row.title ? row.title.trim() : "";
+  toast.appendChild(text);
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "mini-toast-close";
+  closeBtn.setAttribute("aria-label", "Fechar");
+  closeBtn.textContent = "✕";
+
+  const rowId = row.id;
+  const rowTitle = row.title ? row.title.trim() : "";
+  closeBtn.addEventListener("click", async function () {
+    toast.remove();
+    if (supabaseClient && rowId) {
+      await supabaseClient.from(SUPABASE_CONFIG.dismissalsTable).insert({
+        distraction_id: rowId,
+        distraction_title: rowTitle
+      });
+    }
+  });
+
+  toast.appendChild(closeBtn);
+  document.body.appendChild(toast);
+
+  const padLeft = 34;
+  const padRight = 14;
+  const padY = 32;
+  const toastW = toast.offsetWidth || 260;
+  const toastH = toast.offsetHeight || 66;
+  const maxLeft = Math.max(padLeft, window.innerWidth - toastW - padRight);
+  const maxTop = Math.max(padY, window.innerHeight - toastH - padY);
+  const randomLeft = Math.floor(padLeft + Math.random() * (maxLeft - padLeft));
+  const randomTop = Math.floor(padY + Math.random() * (maxTop - padY));
+
+  toast.style.left = randomLeft + "px";
+  toast.style.top = randomTop + "px";
+}
+
 function showPlayerDistractionPopup(row) {
   if (!row || row.id === state.lastSeenDistractionId) {
     return;
@@ -2309,30 +2366,8 @@ function showPlayerDistractionPopup(row) {
   vibrateDevice([120, 60, 120, 60, 180]);
   playLockTickSound();
 
-  if (row.popup_style === "mini" && ui.miniDistractionToast) {
-    if (ui.miniToastImg) {
-      if (row.image_url) {
-        ui.miniToastImg.src = row.image_url;
-        ui.miniToastImg.classList.remove("hidden");
-      } else {
-        ui.miniToastImg.classList.add("hidden");
-      }
-    }
-    if (ui.miniToastText) {
-      ui.miniToastText.textContent = state.lastSeenDistractionTitle;
-    }
-    ui.miniDistractionToast.classList.remove("hidden");
-
-    const pad = 10;
-    const toastW = ui.miniDistractionToast.offsetWidth || 260;
-    const toastH = ui.miniDistractionToast.offsetHeight || 66;
-    const maxLeft = Math.max(pad, window.innerWidth - toastW - pad);
-    const maxTop = Math.max(pad, window.innerHeight - toastH - pad);
-    const randomLeft = Math.floor(pad + Math.random() * (maxLeft - pad));
-    const randomTop = Math.floor(pad + Math.random() * (maxTop - pad));
-
-    ui.miniDistractionToast.style.left = randomLeft + "px";
-    ui.miniDistractionToast.style.top = randomTop + "px";
+  if (row.popup_style === "mini") {
+    spawnStackableMiniToast(row);
     return;
   }
 

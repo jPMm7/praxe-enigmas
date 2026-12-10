@@ -1367,33 +1367,36 @@ body {
   gap: 8px;
 }
 
-/* Mini Pop-up flutuante nos jogadores (posição aleatória no ecrã) */
+/* Mini Pop-up flutuante stackable nos jogadores (foto grande a sair do container) */
 .mini-distraction-toast {
   position: fixed;
-  top: 20px;
-  left: 12px;
+  top: 32px;
+  left: 28px;
   z-index: 9998;
   width: auto;
-  max-width: min(300px, calc(100vw - 24px));
+  max-width: min(310px, calc(100vw - 48px));
   background: rgba(15, 34, 27, 0.96);
   border: 1.5px solid var(--accent-gold);
   border-radius: 999px;
-  padding: 8px 12px 8px 8px;
+  padding: 10px 12px 10px 12px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  overflow: visible;
   animation: fadeSlideUp 0.22s ease;
 }
 
 .mini-toast-img {
-  width: 46px;
-  height: 46px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  border: 2px solid var(--accent-gold);
+  margin: -26px 0 -26px -28px;
+  border: 2.5px solid var(--accent-gold);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
 }
 
 .mini-toast-text {
