@@ -9,8 +9,27 @@ const SUPABASE_CONFIG = {
   distractionsBucket: "distraction-images",
   distractionsTable: "distractions",
   dismissalsTable: "distraction_dismissals",
-  miniPresetsTable: "mini_presets"
+  miniPresetsTable: "mini_presets",
+  helpBucket: "help-photos",
+  helpTable: "help_requests"
 };
+
+const HELP_REFERENCE_POSES = [
+  "assets/poses/pose-01.png",
+  "assets/poses/pose-02.jpg",
+  "assets/poses/pose-03.jpg",
+  "assets/poses/pose-04.jpg",
+  "assets/poses/pose-05.jpg",
+  "assets/poses/pose-06.png",
+  "assets/poses/pose-07.jpg",
+  "assets/poses/pose-08.jpg",
+  "assets/poses/pose-09.jpg",
+  "assets/poses/pose-10.jpg",
+  "assets/poses/pose-11.jpg",
+  "assets/poses/pose-12.jpg",
+  "assets/poses/pose-13.jpg",
+  "assets/poses/pose-14.jpg"
+];
 
 const supabaseClient =
   typeof window.supabase !== "undefined" &&
@@ -183,6 +202,28 @@ const ui = {
   btnRefreshModVideos: document.getElementById("btn-refresh-mod-videos"),
   modVideosList: document.getElementById("mod-videos-list"),
 
+  btnToggleHelpPanel: document.getElementById("btn-toggle-help-panel"),
+  modHelpBadge: document.getElementById("mod-help-badge"),
+  modHelpPanel: document.getElementById("mod-help-panel"),
+  btnRefreshModHelp: document.getElementById("btn-refresh-mod-help"),
+  modHelpList: document.getElementById("mod-help-list"),
+
+  btnOpenHelpModal: document.getElementById("btn-open-help-modal"),
+  playerHelpModal: document.getElementById("player-help-modal"),
+  btnCloseHelpModal: document.getElementById("btn-close-help-modal"),
+  helpModalEnigmaTag: document.getElementById("help-modal-enigma-tag"),
+  helpRefImg: document.getElementById("help-ref-img"),
+  helpFormGroup: document.getElementById("help-form-group"),
+  helpTeamName: document.getElementById("help-team-name"),
+  inputHelpPhoto: document.getElementById("input-help-photo"),
+  btnPickHelpPhoto: document.getElementById("btn-pick-help-photo"),
+  helpPhotoPreview: document.getElementById("help-photo-preview"),
+  btnSubmitHelp: document.getElementById("btn-submit-help"),
+  helpWaitingBox: document.getElementById("help-waiting-box"),
+  helpHintBox: document.getElementById("help-hint-box"),
+  helpHintText: document.getElementById("help-hint-text"),
+  helpFeedback: document.getElementById("help-feedback"),
+
   btnToggleDistractionPanel: document.getElementById("btn-toggle-distraction-panel"),
   modDistractionPanel: document.getElementById("mod-distraction-panel"),
   btnCloseModDistraction: document.getElementById("btn-close-mod-distraction"),
@@ -284,6 +325,14 @@ const state = {
   lastSeenDistractionTitle: "",
   lastSeenDismissalId: null,
   dismissalChannel: null,
+  helpRefUrl: "",
+  helpPhotoFile: null,
+  helpPhotoPreviewUrl: null,
+  helpRequestId: null,
+  helpSubmitting: false,
+  helpWaitChannel: null,
+  helpPollTimer: null,
+  modHelpChannel: null,
   enigma3Solved: false,
   qrScanning: false,
   qrStream: null,
@@ -462,6 +511,15 @@ function showScreen(screenKey) {
   }
 
   updateDevStepBar(screenKey);
+  updateHelpTriggerVisibility(screenKey);
+}
+
+function updateHelpTriggerVisibility(screenKey) {
+  if (!ui.btnOpenHelpModal) {
+    return;
+  }
+  const showOn = ["enigma1", "enigma2", "enigma3", "enigma4", "enigma5"];
+  ui.btnOpenHelpModal.classList.toggle("hidden", !showOn.includes(screenKey));
 }
 
 function updateDevStepBar(screenKey) {
@@ -1804,6 +1862,7 @@ function initModeratorMode() {
       ui.testModeWrapper.classList.remove("hidden");
     }
     initModeratorVideoInbox();
+    initModeratorHelpInbox();
     initModeratorDistractionPanel();
     return;
   }
@@ -1817,6 +1876,9 @@ function initModeratorMode() {
   }
   if (ui.modVideosPanel) {
     ui.modVideosPanel.remove();
+  }
+  if (ui.modHelpPanel) {
+    ui.modHelpPanel.remove();
   }
   if (ui.modDistractionPanel) {
     ui.modDistractionPanel.remove();
@@ -3114,7 +3176,459 @@ document.addEventListener("visibilitychange", function () {
   }
 });
 
+/* =========================================================
+   PEDIDO DE AJUDA COM FOTO DA VERGONHA (JOGADOR + MOD)
+   ========================================================= */
+function getCurrentEnigmaLabel() {
+  const map = {
+    enigma1: "Enigma #01 (Giroscópio)",
+    enigma2: "Desafio #02 (Vídeo Shot)",
+    enigma3: "Enigma #03 (QR Code)",
+    enigma4: "Enigma #04 (Mensagem)",
+    enigma5: "Enigma #05 (Pen USB)"
+  };
+  return map[state.currentScreen] || "Atividade";
+}
+
+function pickRandomHelpPose() {
+  const idx = Math.floor(Math.random() * HELP_REFERENCE_POSES.length);
+  const relPath = HELP_REFERENCE_POSES[idx];
+  return new URL(relPath, window.location.href).href;
+}
+
+function stopHelpWaitListeners() {
+  if (state.helpWaitChannel && supabaseClient) {
+    supabaseClient.removeChannel(state.helpWaitChannel);
+    state.helpWaitChannel = null;
+  }
+  if (state.helpPollTimer) {
+    clearInterval(state.helpPollTimer);
+    state.helpPollTimer = null;
+  }
+}
+
+function resetPlayerHelpModal(keepPose) {
+  stopHelpWaitListeners();
+  state.helpRequestId = null;
+  state.helpSubmitting = false;
+  state.helpPhotoFile = null;
+
+  if (state.helpPhotoPreviewUrl) {
+    URL.revokeObjectURL(state.helpPhotoPreviewUrl);
+    state.helpPhotoPreviewUrl = null;
+  }
+
+  if (!keepPose || !state.helpRefUrl) {
+    state.helpRefUrl = pickRandomHelpPose();
+  }
+
+  if (ui.helpRefImg) {
+    ui.helpRefImg.src = state.helpRefUrl;
+  }
+  if (ui.helpModalEnigmaTag) {
+    ui.helpModalEnigmaTag.textContent = "🆘 DICA • " + getCurrentEnigmaLabel();
+  }
+  if (ui.helpTeamName && ui.enigma2TeamName && ui.enigma2TeamName.value.trim() && !ui.helpTeamName.value.trim()) {
+    ui.helpTeamName.value = ui.enigma2TeamName.value.trim();
+  }
+
+  ui.helpFormGroup.classList.remove("hidden");
+  ui.helpPhotoPreview.classList.add("hidden");
+  ui.btnSubmitHelp.classList.add("hidden");
+  ui.btnSubmitHelp.disabled = false;
+  ui.btnSubmitHelp.textContent = "📤 Enviar Foto e Pedir Dica";
+  ui.helpWaitingBox.classList.add("hidden");
+  ui.helpHintBox.classList.add("hidden");
+  ui.helpFeedback.classList.add("hidden");
+  ui.inputHelpPhoto.value = "";
+}
+
+function handleHelpRequestUpdate(row) {
+  if (!row) {
+    return;
+  }
+
+  if (row.status === "approved") {
+    stopHelpWaitListeners();
+    playSuccessSound();
+    vibrateDevice([80, 50, 80, 50, 180]);
+    ui.helpWaitingBox.classList.add("hidden");
+    ui.helpFormGroup.classList.add("hidden");
+    ui.helpFeedback.classList.add("hidden");
+    ui.helpHintText.textContent =
+      row.hint_text && row.hint_text.trim()
+        ? row.hint_text.trim()
+        : "Pose aprovada! Perguntem ao moderador.";
+    ui.helpHintBox.classList.remove("hidden");
+    ui.playerHelpModal.classList.remove("hidden");
+    return;
+  }
+
+  if (row.status === "rejected") {
+    stopHelpWaitListeners();
+    playErrorSound();
+    vibrateDevice([140, 60, 140]);
+    resetPlayerHelpModal(true);
+    ui.helpFeedback.textContent =
+      "❌ O moderador rejeitou a pose! Caprichem mais e mandem outra foto igual à referência.";
+    ui.helpFeedback.className = "feedback-banner error";
+    ui.helpFeedback.classList.remove("hidden");
+    ui.playerHelpModal.classList.remove("hidden");
+  }
+}
+
+function listenForHelpApproval(helpId) {
+  stopHelpWaitListeners();
+  if (!supabaseClient || !helpId) {
+    return;
+  }
+
+  async function checkHelpStatus() {
+    const res = await supabaseClient
+      .from(SUPABASE_CONFIG.helpTable)
+      .select("id, status, hint_text")
+      .eq("id", helpId)
+      .single();
+
+    if (!res.error && res.data) {
+      handleHelpRequestUpdate(res.data);
+    }
+  }
+
+  state.helpWaitChannel = supabaseClient
+    .channel("help-req-" + helpId)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: SUPABASE_CONFIG.helpTable,
+        filter: "id=eq." + helpId
+      },
+      function (payload) {
+        if (payload.new) {
+          handleHelpRequestUpdate(payload.new);
+        }
+      }
+    )
+    .subscribe();
+
+  state.helpPollTimer = setInterval(checkHelpStatus, 3000);
+}
+
+async function submitHelpRequest() {
+  if (state.helpSubmitting || !state.helpPhotoFile || !supabaseClient) {
+    return;
+  }
+
+  state.helpSubmitting = true;
+  ui.btnSubmitHelp.disabled = true;
+  ui.btnSubmitHelp.textContent = "⏳ A enviar foto...";
+  ui.helpFeedback.classList.add("hidden");
+
+  try {
+    const file = state.helpPhotoFile;
+    const teamName = ui.helpTeamName
+      ? ui.helpTeamName.value.trim() || "Equipa sem nome"
+      : "Equipa";
+    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+    const filePath =
+      Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+    const uploadRes = await supabaseClient.storage
+      .from(SUPABASE_CONFIG.helpBucket)
+      .upload(filePath, file, {
+        contentType: file.type || "image/jpeg",
+        upsert: false
+      });
+
+    if (uploadRes.error) {
+      throw uploadRes.error;
+    }
+
+    const publicUrlRes = supabaseClient.storage
+      .from(SUPABASE_CONFIG.helpBucket)
+      .getPublicUrl(filePath);
+
+    const insertRes = await supabaseClient
+      .from(SUPABASE_CONFIG.helpTable)
+      .insert({
+        enigma_label: getCurrentEnigmaLabel(),
+        team_name: teamName,
+        reference_image_url: state.helpRefUrl,
+        photo_url: publicUrlRes.data.publicUrl,
+        status: "pending"
+      })
+      .select("id")
+      .single();
+
+    if (insertRes.error) {
+      throw insertRes.error;
+    }
+
+    state.helpRequestId = insertRes.data.id;
+    state.helpSubmitting = false;
+
+    ui.helpFormGroup.classList.add("hidden");
+    ui.helpWaitingBox.classList.remove("hidden");
+    listenForHelpApproval(state.helpRequestId);
+  } catch (err) {
+    state.helpSubmitting = false;
+    ui.btnSubmitHelp.disabled = false;
+    ui.btnSubmitHelp.textContent = "📤 Enviar Foto e Pedir Dica";
+    playErrorSound();
+    ui.helpFeedback.textContent =
+      "❌ Erro ao enviar foto. Tenta novamente!";
+    ui.helpFeedback.className = "feedback-banner error";
+    ui.helpFeedback.classList.remove("hidden");
+  }
+}
+
+function initPlayerHelpModal() {
+  if (!ui.btnOpenHelpModal || !ui.playerHelpModal) {
+    return;
+  }
+
+  ui.btnOpenHelpModal.addEventListener("click", function () {
+    ensureAudioContext();
+    if (!state.helpRequestId && ui.helpHintBox.classList.contains("hidden")) {
+      resetPlayerHelpModal(false);
+    }
+    ui.playerHelpModal.classList.remove("hidden");
+  });
+
+  if (ui.btnCloseHelpModal) {
+    ui.btnCloseHelpModal.addEventListener("click", function () {
+      ui.playerHelpModal.classList.add("hidden");
+    });
+  }
+
+  ui.playerHelpModal.addEventListener("click", function (event) {
+    if (event.target === ui.playerHelpModal) {
+      ui.playerHelpModal.classList.add("hidden");
+    }
+  });
+
+  if (ui.btnPickHelpPhoto && ui.inputHelpPhoto) {
+    ui.btnPickHelpPhoto.addEventListener("click", function () {
+      ui.inputHelpPhoto.click();
+    });
+
+    ui.inputHelpPhoto.addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (!file) {
+        return;
+      }
+      if (state.helpPhotoPreviewUrl) {
+        URL.revokeObjectURL(state.helpPhotoPreviewUrl);
+      }
+      state.helpPhotoFile = file;
+      state.helpPhotoPreviewUrl = URL.createObjectURL(file);
+      ui.helpPhotoPreview.src = state.helpPhotoPreviewUrl;
+      ui.helpPhotoPreview.classList.remove("hidden");
+      ui.btnSubmitHelp.classList.remove("hidden");
+      ui.helpFeedback.classList.add("hidden");
+    });
+  }
+
+  if (ui.btnSubmitHelp) {
+    ui.btnSubmitHelp.addEventListener("click", function () {
+      submitHelpRequest();
+    });
+  }
+}
+
+async function loadModeratorHelpRequests() {
+  if (!supabaseClient || !ui.modHelpList) {
+    return;
+  }
+
+  const res = await supabaseClient
+    .from(SUPABASE_CONFIG.helpTable)
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (res.error) {
+    return;
+  }
+
+  const rows = res.data || [];
+  const pendingCount = rows.filter(function (r) {
+    return r.status === "pending";
+  }).length;
+
+  if (ui.modHelpBadge) {
+    ui.modHelpBadge.textContent = String(pendingCount);
+  }
+
+  if (rows.length === 0) {
+    ui.modHelpList.innerHTML =
+      '<p class="mod-empty-text">Ainda ninguém pediu ajuda.</p>';
+    return;
+  }
+
+  ui.modHelpList.innerHTML = "";
+  rows.forEach(function (row) {
+    const card = document.createElement("div");
+    card.className = "mod-video-card status-" + row.status;
+
+    const top = document.createElement("div");
+    top.className = "mod-video-top";
+
+    const name = document.createElement("span");
+    name.className = "mod-team-name";
+    name.textContent = row.team_name + " • " + row.enigma_label;
+
+    const rightGroup = document.createElement("div");
+    rightGroup.className = "mod-video-header-right";
+
+    const pill = document.createElement("span");
+    pill.className = "mod-status-pill " + row.status;
+    pill.textContent =
+      row.status === "approved"
+        ? "Aprovado"
+        : row.status === "rejected"
+        ? "Rejeitado"
+        : "Pendente";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-mod-delete-video";
+    delBtn.textContent = "🗑️";
+    delBtn.addEventListener("click", async function () {
+      await supabaseClient
+        .from(SUPABASE_CONFIG.helpTable)
+        .delete()
+        .eq("id", row.id);
+      loadModeratorHelpRequests();
+    });
+
+    rightGroup.appendChild(pill);
+    rightGroup.appendChild(delBtn);
+    top.appendChild(name);
+    top.appendChild(rightGroup);
+
+    const compare = document.createElement("div");
+    compare.className = "help-compare-grid";
+
+    const colRef = document.createElement("div");
+    colRef.className = "help-compare-col";
+    colRef.innerHTML = '<span class="help-compare-label">Referência</span>';
+    const refImg = document.createElement("img");
+    refImg.className = "help-compare-img";
+    refImg.src = row.reference_image_url;
+    refImg.alt = "Referência";
+    colRef.appendChild(refImg);
+
+    const colPhoto = document.createElement("div");
+    colPhoto.className = "help-compare-col";
+    colPhoto.innerHTML = '<span class="help-compare-label">Foto deles</span>';
+    const userImg = document.createElement("img");
+    userImg.className = "help-compare-img";
+    userImg.src = row.photo_url;
+    userImg.alt = "Foto da equipa";
+    colPhoto.appendChild(userImg);
+
+    compare.appendChild(colRef);
+    compare.appendChild(colPhoto);
+
+    const hintInput = document.createElement("input");
+    hintInput.type = "text";
+    hintInput.className = "text-answer-input";
+    hintInput.placeholder = "Escreve a dica para eles...";
+    hintInput.value = row.hint_text || "";
+
+    const btnRow = document.createElement("div");
+    btnRow.className = "mini-editor-actions";
+
+    const approveBtn = document.createElement("button");
+    approveBtn.type = "button";
+    approveBtn.className = "btn-mod-approve";
+    approveBtn.textContent = "✅ Aprovar e Dar Dica";
+    approveBtn.addEventListener("click", async function () {
+      await supabaseClient
+        .from(SUPABASE_CONFIG.helpTable)
+        .update({
+          status: "approved",
+          hint_text: hintInput.value.trim()
+        })
+        .eq("id", row.id);
+      loadModeratorHelpRequests();
+    });
+
+    const rejectBtn = document.createElement("button");
+    rejectBtn.type = "button";
+    rejectBtn.className = "btn-mod-reject";
+    rejectBtn.textContent = "❌ Rejeitar Pose";
+    rejectBtn.addEventListener("click", async function () {
+      await supabaseClient
+        .from(SUPABASE_CONFIG.helpTable)
+        .update({ status: "rejected" })
+        .eq("id", row.id);
+      loadModeratorHelpRequests();
+    });
+
+    btnRow.appendChild(approveBtn);
+    btnRow.appendChild(rejectBtn);
+
+    card.appendChild(top);
+    card.appendChild(compare);
+    card.appendChild(hintInput);
+    card.appendChild(btnRow);
+    ui.modHelpList.appendChild(card);
+  });
+}
+
+function initModeratorHelpInbox() {
+  if (!ui.btnToggleHelpPanel || !ui.modHelpPanel) {
+    return;
+  }
+
+  ui.btnToggleHelpPanel.addEventListener("click", function () {
+    const isHidden = ui.modHelpPanel.classList.toggle("hidden");
+    if (!isHidden) {
+      loadModeratorHelpRequests();
+    }
+  });
+
+  if (ui.btnRefreshModHelp) {
+    ui.btnRefreshModHelp.addEventListener("click", function () {
+      loadModeratorHelpRequests();
+    });
+  }
+
+  if (!supabaseClient) {
+    return;
+  }
+
+  loadModeratorHelpRequests();
+
+  try {
+    state.modHelpChannel = supabaseClient
+      .channel("mod-help-inbox")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: SUPABASE_CONFIG.helpTable
+        },
+        function () {
+          loadModeratorHelpRequests();
+        }
+      )
+      .subscribe();
+  } catch (err) {}
+
+  setInterval(function () {
+    loadModeratorHelpRequests();
+  }, 5000);
+}
+
 initModeratorMode();
+initPlayerHelpModal();
 restoreProgress();
 initCardUtensils();
 initSnowfall();

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=36" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -576,6 +576,11 @@
       </div>
     </section>
 
+    <!-- Botão de Ajuda (Jogadores) -->
+    <button type="button" id="btn-open-help-modal" class="btn-help-trigger hidden">
+      🆘 Pedir Ajuda (Com Punição)
+    </button>
+
     <!-- Barra rápida de testagem entre steps (apenas moderador / GitHub Pages) -->
     <nav class="dev-step-bar hidden" id="dev-step-bar" aria-label="Atalhos de testagem">
       <span class="dev-step-label">MODO MODERADOR</span>
@@ -589,11 +594,27 @@
       <button type="button" id="btn-toggle-mod-panel" class="btn-mod-inbox">
         📹 Vídeos para Aprovar <span id="mod-pending-badge" class="mod-badge">0</span>
       </button>
+      <button type="button" id="btn-toggle-help-panel" class="btn-mod-inbox">
+        🆘 Pedidos de Ajuda <span id="mod-help-badge" class="mod-badge">0</span>
+      </button>
       <button type="button" id="btn-toggle-distraction-panel" class="btn-mod-inbox">
         🎭 Enviar Distração
       </button>
       <span class="dev-step-hint">Atual = passa</span>
     </nav>
+
+    <!-- Painel de Pedidos de Ajuda (apenas moderador) -->
+    <section id="mod-help-panel" class="mod-videos-panel hidden" aria-label="Pedidos de ajuda">
+      <div class="mod-panel-header">
+        <span class="clue-tag">🆘 PEDIDOS DE AJUDA (FOTOS DA VERGONHA)</span>
+        <button type="button" id="btn-refresh-mod-help" class="btn-link">
+          🔄 Atualizar
+        </button>
+      </div>
+      <div id="mod-help-list" class="mod-videos-list">
+        <p class="mod-empty-text">Ainda ninguém pediu ajuda.</p>
+      </div>
+    </section>
 
     <!-- Painel de Aprovação de Vídeos (apenas moderador / GitHub Pages) -->
     <section id="mod-videos-panel" class="mod-videos-panel hidden" aria-label="Vídeos recebidos">
@@ -777,8 +798,68 @@
     </button>
   </div>
 
+  <!-- Modal de Pedido de Ajuda / Foto da Vergonha (Jogadores) -->
+  <div id="player-help-modal" class="distraction-popup-overlay hidden" role="dialog" aria-modal="true" aria-label="Pedir Ajuda">
+    <div class="mod-modal-card">
+      <div class="mod-modal-header">
+        <span class="clue-tag" id="help-modal-enigma-tag">🆘 PEDIR DICA</span>
+        <button type="button" id="btn-close-help-modal" class="btn-modal-close" aria-label="Fechar">
+          ✖️
+        </button>
+      </div>
+
+      <p class="help-modal-sub">
+        As dicas não são de graça! Para o moderador vos dar uma dica, têm de tirar uma <strong>foto exatamente igual</strong> a esta:
+      </p>
+
+      <img id="help-ref-img" class="help-ref-img" alt="Pose de referência" />
+
+      <div id="help-form-group" class="distraction-input-group">
+        <input
+          type="text"
+          id="help-team-name"
+          class="text-answer-input"
+          placeholder="Nome da equipa / grupo (ex: Grupo 1)"
+          autocomplete="off"
+        />
+        <input
+          type="file"
+          id="input-help-photo"
+          class="hidden"
+          accept="image/*"
+        />
+        <button type="button" id="btn-pick-help-photo" class="btn-secondary">
+          📸 Tirar / Escolher Foto da Pose
+        </button>
+        <img
+          id="help-photo-preview"
+          class="mod-distraction-preview hidden"
+          alt="Pré-visualização da vossa foto"
+        />
+        <button type="button" id="btn-submit-help" class="btn-primary hidden">
+          📤 Enviar Foto e Pedir Dica
+        </button>
+      </div>
+
+      <div id="help-waiting-box" class="waiting-box hidden">
+        <div class="waiting-spinner" aria-hidden="true">⏳</div>
+        <p class="waiting-title">Foto enviada para o Moderador!</p>
+        <p class="waiting-sub">
+          A aguardar que o moderador aprove a vossa pose e envie a dica...
+        </p>
+      </div>
+
+      <div id="help-hint-box" class="clue-box hidden">
+        <span class="clue-tag">💡 DICA DO MODERADOR</span>
+        <p class="clue-quote" id="help-hint-text"></p>
+      </div>
+
+      <div class="feedback-banner hidden" id="help-feedback"></div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=35"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>
