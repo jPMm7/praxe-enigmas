@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -632,14 +632,52 @@
       </div>
 
       <div id="distraction-mini-group" class="distraction-input-group hidden">
-        <span class="mod-dismissals-label">Toca numa foto para mandar logo:</span>
+        <span class="mod-dismissals-label">Toca para mandar • Segura para editar/eliminar:</span>
         <div id="mini-presets-list" class="mini-presets-list"></div>
+
+        <!-- Editor inline (abre com long press) -->
+        <div id="mini-preset-editor" class="mini-preset-editor hidden">
+          <span class="clue-tag">✏️ EDITAR MINI POP-UP</span>
+          <input
+            type="text"
+            id="edit-mini-label"
+            class="text-answer-input"
+            placeholder="Label (ex: Guarda Rios)"
+            autocomplete="off"
+          />
+          <input
+            type="text"
+            id="edit-mini-text"
+            class="text-answer-input"
+            placeholder="Texto do pop-up..."
+            autocomplete="off"
+          />
+          <div class="mini-editor-actions">
+            <button type="button" id="btn-save-mini-edit" class="btn-mod-approve">
+              💾 Guardar
+            </button>
+            <button type="button" id="btn-delete-mini-preset" class="btn-mod-reject">
+              🗑️ Eliminar
+            </button>
+          </div>
+          <button type="button" id="btn-cancel-mini-edit" class="btn-link">
+            ✖️ Cancelar
+          </button>
+        </div>
+
         <div class="mini-preset-add-row">
           <input
             type="text"
             id="mini-preset-label-input"
             class="text-answer-input"
-            placeholder="Label da nova foto (ex: Guarda Rios)"
+            placeholder="Label da nova foto"
+            autocomplete="off"
+          />
+          <input
+            type="text"
+            id="mini-preset-text-input"
+            class="text-answer-input"
+            placeholder="Texto default da nova foto"
             autocomplete="off"
           />
           <input
@@ -729,6 +767,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>

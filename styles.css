@@ -1323,6 +1323,8 @@ body {
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -1364,6 +1366,22 @@ body {
 .mini-preset-add-row {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.mini-preset-editor {
+  background: rgba(5, 16, 12, 0.85);
+  border: 1.5px solid var(--accent-gold);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mini-editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 

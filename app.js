@@ -189,7 +189,14 @@ const ui = {
   distractionRedirectGroup: document.getElementById("distraction-redirect-group"),
   distractionMiniGroup: document.getElementById("distraction-mini-group"),
   miniPresetsList: document.getElementById("mini-presets-list"),
+  miniPresetEditor: document.getElementById("mini-preset-editor"),
+  editMiniLabel: document.getElementById("edit-mini-label"),
+  editMiniText: document.getElementById("edit-mini-text"),
+  btnSaveMiniEdit: document.getElementById("btn-save-mini-edit"),
+  btnDeleteMiniPreset: document.getElementById("btn-delete-mini-preset"),
+  btnCancelMiniEdit: document.getElementById("btn-cancel-mini-edit"),
   miniPresetLabelInput: document.getElementById("mini-preset-label-input"),
+  miniPresetTextInput: document.getElementById("mini-preset-text-input"),
   inputMiniPresetImage: document.getElementById("input-mini-preset-image"),
   btnAddMiniPreset: document.getElementById("btn-add-mini-preset"),
   modDistractionTitle: document.getElementById("mod-distraction-title"),
@@ -246,6 +253,7 @@ const state = {
   distractionPreviewUrl: null,
   distractionMode: "photo",
   selectedMiniPresetId: "guarda-rios",
+  editingMiniPresetId: null,
   miniPresets: [
     {
       id: "guarda-rios",
@@ -1900,12 +1908,82 @@ function initModeratorVideoInbox() {
 /* =========================================================
    PAINEL DE DISTRAÇÕES (MOD) E POP-UP (JOGADORES)
    ========================================================= */
+const MINI_PRESETS_STORAGE_KEY = "praxe_mini_presets_v1";
+
+function saveMiniPresets() {
+  try {
+    const serializable = state.miniPresets
+      .filter(function (p) {
+        return !p.file && p.imageUrl && !p.imageUrl.startsWith("blob:");
+      })
+      .map(function (p) {
+        return {
+          id: p.id,
+          label: p.label,
+          text: p.text,
+          imageUrl: p.imageUrl
+        };
+      });
+    localStorage.setItem(MINI_PRESETS_STORAGE_KEY, JSON.stringify(serializable));
+  } catch (err) {}
+}
+
+function loadMiniPresets() {
+  try {
+    const raw = localStorage.getItem(MINI_PRESETS_STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      state.miniPresets = parsed.map(function (p) {
+        return {
+          id: p.id,
+          label: p.label,
+          text: p.text || "",
+          imageUrl: p.imageUrl,
+          file: null
+        };
+      });
+    }
+  } catch (err) {}
+}
+
+function openMiniPresetEditor(preset) {
+  if (!preset || !ui.miniPresetEditor) {
+    return;
+  }
+  state.editingMiniPresetId = preset.id;
+  if (ui.editMiniLabel) {
+    ui.editMiniLabel.value = preset.label || "";
+  }
+  if (ui.editMiniText) {
+    ui.editMiniText.value = preset.text || "";
+  }
+  ui.miniPresetEditor.classList.remove("hidden");
+  vibrateDevice([40]);
+}
+
+function closeMiniPresetEditor() {
+  state.editingMiniPresetId = null;
+  if (ui.miniPresetEditor) {
+    ui.miniPresetEditor.classList.add("hidden");
+  }
+}
+
 function renderMiniPresetsList() {
   if (!ui.miniPresetsList) {
     return;
   }
 
   ui.miniPresetsList.innerHTML = "";
+
+  if (state.miniPresets.length === 0) {
+    ui.miniPresetsList.innerHTML =
+      '<p class="mod-empty-text">Sem mini pop-ups. Adiciona uma foto abaixo!</p>';
+    return;
+  }
+
   state.miniPresets.forEach(function (preset) {
     const item = document.createElement("button");
     item.type = "button";
@@ -1927,14 +2005,50 @@ function renderMiniPresetsList() {
 
     const sub = document.createElement("span");
     sub.className = "mini-preset-sub";
-    sub.textContent = preset.text || "Toca para selecionar";
+    sub.textContent = preset.text || "Toca para mandar";
 
     meta.appendChild(label);
     meta.appendChild(sub);
     item.appendChild(thumb);
     item.appendChild(meta);
 
+    let pressTimer = null;
+    let longPressTriggered = false;
+
+    function startPress() {
+      longPressTriggered = false;
+      pressTimer = setTimeout(function () {
+        longPressTriggered = true;
+        openMiniPresetEditor(preset);
+      }, 500);
+    }
+
+    function cancelPress() {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    }
+
+    item.addEventListener("touchstart", startPress, { passive: true });
+    item.addEventListener("touchend", cancelPress);
+    item.addEventListener("touchmove", cancelPress);
+    item.addEventListener("touchcancel", cancelPress);
+    item.addEventListener("mousedown", startPress);
+    item.addEventListener("mouseup", cancelPress);
+    item.addEventListener("mouseleave", cancelPress);
+    item.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      cancelPress();
+      longPressTriggered = true;
+      openMiniPresetEditor(preset);
+    });
+
     item.addEventListener("click", function () {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
       state.selectedMiniPresetId = preset.id;
       renderMiniPresetsList();
       sendMiniPresetPopup(preset);
@@ -1985,6 +2099,7 @@ function initModeratorDistractionPanel() {
     return;
   }
 
+  loadMiniPresets();
   setDistractionMode("photo");
 
   ui.btnToggleDistractionPanel.addEventListener("click", function () {
@@ -2048,11 +2163,12 @@ function initModeratorDistractionPanel() {
       const labelVal = ui.miniPresetLabelInput
         ? ui.miniPresetLabelInput.value.trim()
         : "";
+      const textVal = ui.miniPresetTextInput
+        ? ui.miniPresetTextInput.value.trim()
+        : "";
       const presetLabel =
         labelVal || "Foto #" + String(state.miniPresets.length + 1);
-      const presetText = ui.modDistractionTitle
-        ? ui.modDistractionTitle.value.trim()
-        : "";
+      const presetText = textVal || presetLabel;
       const newId = "custom-" + Date.now();
 
       state.miniPresets.push({
@@ -2067,8 +2183,53 @@ function initModeratorDistractionPanel() {
       if (ui.miniPresetLabelInput) {
         ui.miniPresetLabelInput.value = "";
       }
+      if (ui.miniPresetTextInput) {
+        ui.miniPresetTextInput.value = "";
+      }
       ui.inputMiniPresetImage.value = "";
       renderMiniPresetsList();
+    });
+  }
+
+  if (ui.btnSaveMiniEdit) {
+    ui.btnSaveMiniEdit.addEventListener("click", function () {
+      const target = state.miniPresets.find(function (p) {
+        return p.id === state.editingMiniPresetId;
+      });
+      if (!target) {
+        closeMiniPresetEditor();
+        return;
+      }
+      const newLabel = ui.editMiniLabel ? ui.editMiniLabel.value.trim() : "";
+      const newText = ui.editMiniText ? ui.editMiniText.value.trim() : "";
+      if (newLabel) {
+        target.label = newLabel;
+      }
+      target.text = newText || target.label;
+      saveMiniPresets();
+      closeMiniPresetEditor();
+      renderMiniPresetsList();
+    });
+  }
+
+  if (ui.btnDeleteMiniPreset) {
+    ui.btnDeleteMiniPreset.addEventListener("click", function () {
+      state.miniPresets = state.miniPresets.filter(function (p) {
+        return p.id !== state.editingMiniPresetId;
+      });
+      if (state.selectedMiniPresetId === state.editingMiniPresetId) {
+        state.selectedMiniPresetId =
+          state.miniPresets.length > 0 ? state.miniPresets[0].id : null;
+      }
+      saveMiniPresets();
+      closeMiniPresetEditor();
+      renderMiniPresetsList();
+    });
+  }
+
+  if (ui.btnCancelMiniEdit) {
+    ui.btnCancelMiniEdit.addEventListener("click", function () {
+      closeMiniPresetEditor();
     });
   }
 
@@ -2201,6 +2362,7 @@ async function sendMiniPresetPopup(preset) {
       imageUrl = publicUrlRes.data.publicUrl;
       preset.imageUrl = imageUrl;
       preset.file = null;
+      saveMiniPresets();
     } else {
       imageUrl = new URL(preset.imageUrl, window.location.href).href;
     }
