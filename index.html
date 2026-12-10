@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -30,11 +30,12 @@
   <main class="app-shell">
     <!-- Barra de Progresso dos Enigmas -->
     <header class="top-bar">
-      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 3</div>
+      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 4</div>
       <div class="progress-dots" id="progress-dots">
         <span class="dot active" data-step="1"></span>
         <span class="dot" data-step="2"></span>
         <span class="dot" data-step="3"></span>
+        <span class="dot" data-step="4"></span>
       </div>
     </header>
 
@@ -410,10 +411,89 @@
           </p>
         </div>
 
+        <button id="btn-goto-enigma-4" class="btn-primary">
+          🔓 Abrir Enigma #04
+        </button>
         <button id="btn-replay-enigma-3" class="btn-secondary">
           🔄 Ler QR Code Novamente
         </button>
         <button id="btn-back-to-start-3" class="btn-secondary">
+          🏠 Voltar ao Início
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 4: ENIGMA 4 (MORSE + DICIONÁRIO BRAILLE) -->
+    <!-- ========================================== -->
+    <section id="screen-enigma-4" class="screen">
+      <div class="card christmas-card">
+        <div class="enigma-header">
+          <span class="enigma-tag">📡 ENIGMA #04</span>
+          <span class="sensor-pill">Código Morse</span>
+        </div>
+
+        <div class="ornament-icon" aria-hidden="true">••• ——— •••</div>
+        <h2 class="title">Mensagem em Morse</h2>
+        <p class="question-text" id="enigma-4-question">
+          No spot da bola há uma mensagem em Código Morse. Decifrem-na e escrevam a resposta abaixo!
+        </p>
+
+        <button type="button" id="btn-toggle-braille" class="btn-secondary">
+          📖 Dicionário de Ajuda
+        </button>
+
+        <!-- Dicionário de Braille (troll para Código Morse!) -->
+        <div id="braille-dict-box" class="braille-dict-box hidden">
+          <div class="braille-dict-header">
+            <span class="clue-tag">⠃⠗⠁⠊⠇⠇⠑ • DICIONÁRIO DE BRAILLE</span>
+            <p class="braille-dict-sub">
+              Guia oficial de pontos em relevo (esperamos que ajude com o Morse 😇)
+            </p>
+          </div>
+          <div class="braille-grid" id="braille-grid"></div>
+        </div>
+
+        <div class="morse-answer-box">
+          <input
+            type="text"
+            id="enigma-4-input"
+            class="text-answer-input"
+            placeholder="Escreve a mensagem decifrada..."
+            autocomplete="off"
+          />
+          <button type="button" id="btn-submit-enigma-4" class="btn-primary">
+            ✅ Validar Resposta
+          </button>
+        </div>
+
+        <div class="feedback-banner hidden" id="enigma-4-feedback"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 4B: PISTA DESBLOQUEADA (ENIGMA 4 OK)  -->
+    <!-- ========================================== -->
+    <section id="screen-clue-4" class="screen">
+      <div class="card christmas-card success-card">
+        <div class="ornament-icon" aria-hidden="true">🏆</div>
+        <p class="eyebrow">ENIGMA #04 CONCLUÍDO</p>
+        <h2 class="title">Morse Decifrado!</h2>
+        <p class="subtitle">
+          Mesmo com o dicionário de Braille conseguiram decifrar! Aqui fica a próxima pista:
+        </p>
+
+        <div class="clue-box">
+          <span class="clue-tag">📍 PISTA FINAL / PRÓXIMO PASSO</span>
+          <p class="clue-text" id="clue-4-text">
+            Pista do próximo enigma (podes personalizar a resposta e pista no ficheiro app.js!).
+          </p>
+        </div>
+
+        <button id="btn-replay-enigma-4" class="btn-secondary">
+          🔄 Repetir Enigma #04
+        </button>
+        <button id="btn-back-to-start-4" class="btn-secondary">
           🏠 Voltar ao Início
         </button>
       </div>
@@ -426,12 +506,13 @@
         <button type="button" class="dev-step-btn" data-dev-step="1">1</button>
         <button type="button" class="dev-step-btn" data-dev-step="2">2</button>
         <button type="button" class="dev-step-btn" data-dev-step="3">3</button>
+        <button type="button" class="dev-step-btn" data-dev-step="4">4</button>
       </div>
       <span class="dev-step-hint">Atual = passa</span>
     </nav>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

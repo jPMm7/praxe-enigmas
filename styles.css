@@ -846,6 +846,88 @@ body {
 }
 
 /* =========================================================
+   ENIGMA 4 — CÓDIGO MORSE E DICIONÁRIO DE BRAILLE
+   ========================================================= */
+.braille-dict-box {
+  background: rgba(5, 16, 12, 0.72);
+  border: 1.5px dashed rgba(245, 204, 108, 0.45);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.braille-dict-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.braille-dict-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.braille-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.braille-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.braille-symbol {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  color: var(--accent-gold);
+}
+
+.braille-letter {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.morse-answer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.text-answer-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(245, 204, 108, 0.4);
+  background: rgba(5, 16, 12, 0.85);
+  color: var(--text-main);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.text-answer-input:focus {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 12px rgba(245, 204, 108, 0.25);
+}
+
+/* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */
 .dev-step-bar {
@@ -870,8 +952,8 @@ body {
 .dev-step-buttons {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
 
 .dev-step-btn {

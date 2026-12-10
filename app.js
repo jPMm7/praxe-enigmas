@@ -28,8 +28,24 @@ const ENIGMAS = {
     question: "Procurem pelo local onde a pista vos trouxe e encontrem o QR Code escondido.",
     expectedQrText: "Ó sr. guarda só estava a ir buscar a minha bola",
     clue: "Ó sr. guarda só estava a ir buscar a minha bola"
+  },
+  enigma4: {
+    id: 4,
+    question: "No spot da bola há uma mensagem em Código Morse. Decifrem-na e escrevam a resposta abaixo!",
+    answer: "BOLA",
+    clue: "Pista do próximo enigma (podes personalizar a resposta e pista no ficheiro app.js!)."
   }
 };
+
+const BRAILLE_ALPHABET = [
+  ["A", "⠁"], ["B", "⠃"], ["C", "⠉"], ["D", "⠙"],
+  ["E", "⠑"], ["F", "⠋"], ["G", "⠛"], ["H", "⠓"],
+  ["I", "⠊"], ["J", "⠚"], ["K", "⠅"], ["L", "⠇"],
+  ["M", "⠍"], ["N", "⠝"], ["O", "⠕"], ["P", "⠏"],
+  ["Q", "⠟"], ["R", "⠗"], ["S", "⠎"], ["T", "⠞"],
+  ["U", "⠥"], ["V", "⠧"], ["W", "⠺"], ["X", "⠭"],
+  ["Y", "⠽"], ["Z", "⠵"]
+];
 
 /* =========================================================
    REFERÊNCIAS DOM
@@ -41,7 +57,9 @@ const screens = {
   enigma2: document.getElementById("screen-enigma-2"),
   clue2: document.getElementById("screen-clue-2"),
   enigma3: document.getElementById("screen-enigma-3"),
-  clue3: document.getElementById("screen-clue-3")
+  clue3: document.getElementById("screen-clue-3"),
+  enigma4: document.getElementById("screen-enigma-4"),
+  clue4: document.getElementById("screen-clue-4")
 };
 
 const ui = {
@@ -85,6 +103,18 @@ const ui = {
   btnBackToStart: document.getElementById("btn-back-to-start"),
   btnReplayEnigma3: document.getElementById("btn-replay-enigma-3"),
   btnBackToStart3: document.getElementById("btn-back-to-start-3"),
+  btnGotoEnigma4: document.getElementById("btn-goto-enigma-4"),
+  btnReplayEnigma4: document.getElementById("btn-replay-enigma-4"),
+  btnBackToStart4: document.getElementById("btn-back-to-start-4"),
+
+  enigma4Question: document.getElementById("enigma-4-question"),
+  btnToggleBraille: document.getElementById("btn-toggle-braille"),
+  brailleDictBox: document.getElementById("braille-dict-box"),
+  brailleGrid: document.getElementById("braille-grid"),
+  enigma4Input: document.getElementById("enigma-4-input"),
+  btnSubmitEnigma4: document.getElementById("btn-submit-enigma-4"),
+  enigma4Feedback: document.getElementById("enigma-4-feedback"),
+  clue4Text: document.getElementById("clue-4-text"),
 
   btnOpenQrScanner: document.getElementById("btn-open-qr-scanner"),
   btnCloseQrScanner: document.getElementById("btn-close-qr-scanner"),
@@ -232,10 +262,11 @@ function showScreen(screenKey) {
   state.currentScreen = screenKey;
 
   if (screenKey === "intro" || screenKey === "enigma1") {
-    ui.progressBadge.textContent = "ENIGMA 1 DE 3";
+    ui.progressBadge.textContent = "ENIGMA 1 DE 4";
     ui.progressDots[0].className = "dot active";
     ui.progressDots[1].className = "dot";
     ui.progressDots[2].className = "dot";
+    ui.progressDots[3].className = "dot";
   }
 
   if (screenKey === "clue1") {
@@ -243,13 +274,15 @@ function showScreen(screenKey) {
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot active";
     ui.progressDots[2].className = "dot";
+    ui.progressDots[3].className = "dot";
   }
 
   if (screenKey === "enigma2") {
-    ui.progressBadge.textContent = "DESAFIO 2 DE 3";
+    ui.progressBadge.textContent = "DESAFIO 2 DE 4";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot active";
     ui.progressDots[2].className = "dot";
+    ui.progressDots[3].className = "dot";
   }
 
   if (screenKey === "clue2") {
@@ -257,13 +290,15 @@ function showScreen(screenKey) {
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot active";
+    ui.progressDots[3].className = "dot";
   }
 
   if (screenKey === "enigma3") {
-    ui.progressBadge.textContent = "ENIGMA 3 DE 3";
+    ui.progressBadge.textContent = "ENIGMA 3 DE 4";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot active";
+    ui.progressDots[3].className = "dot";
   }
 
   if (screenKey === "clue3") {
@@ -271,6 +306,23 @@ function showScreen(screenKey) {
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot done";
+    ui.progressDots[3].className = "dot active";
+  }
+
+  if (screenKey === "enigma4") {
+    ui.progressBadge.textContent = "ENIGMA 4 DE 4";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot done";
+    ui.progressDots[3].className = "dot active";
+  }
+
+  if (screenKey === "clue4") {
+    ui.progressBadge.textContent = "ENIGMA 4 CONCLUÍDO";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot done";
+    ui.progressDots[3].className = "dot done";
   }
 
   updateDevStepBar(screenKey);
@@ -292,7 +344,13 @@ function updateDevStepBar(screenKey) {
     if (step === "2") {
       if (screenKey === "enigma2") {
         btn.classList.add("active");
-      } else if (screenKey === "clue2" || screenKey === "enigma3" || screenKey === "clue3") {
+      } else if (
+        screenKey === "clue2" ||
+        screenKey === "enigma3" ||
+        screenKey === "clue3" ||
+        screenKey === "enigma4" ||
+        screenKey === "clue4"
+      ) {
         btn.classList.add("done");
       }
     }
@@ -300,7 +358,15 @@ function updateDevStepBar(screenKey) {
     if (step === "3") {
       if (screenKey === "enigma3") {
         btn.classList.add("active");
-      } else if (screenKey === "clue3") {
+      } else if (screenKey === "clue3" || screenKey === "enigma4" || screenKey === "clue4") {
+        btn.classList.add("done");
+      }
+    }
+
+    if (step === "4") {
+      if (screenKey === "enigma4") {
+        btn.classList.add("active");
+      } else if (screenKey === "clue4") {
         btn.classList.add("done");
       }
     }
@@ -857,6 +923,77 @@ function decodeQrFromFile(file) {
 }
 
 /* =========================================================
+   LÓGICA DO ENIGMA 4 (MORSE + DICIONÁRIO DE BRAILLE)
+   ========================================================= */
+function buildBrailleDictionary() {
+  if (ui.brailleGrid.children.length > 0) {
+    return;
+  }
+
+  BRAILLE_ALPHABET.forEach(function (entry) {
+    const cell = document.createElement("div");
+    cell.className = "braille-cell";
+
+    const symbol = document.createElement("span");
+    symbol.className = "braille-symbol";
+    symbol.textContent = entry[1];
+
+    const letter = document.createElement("span");
+    letter.className = "braille-letter";
+    letter.textContent = entry[0];
+
+    cell.appendChild(symbol);
+    cell.appendChild(letter);
+    ui.brailleGrid.appendChild(cell);
+  });
+}
+
+function resetEnigma4() {
+  buildBrailleDictionary();
+  ui.enigma4Question.textContent = ENIGMAS.enigma4.question;
+  ui.clue4Text.textContent = ENIGMAS.enigma4.clue;
+  ui.enigma4Input.value = "";
+  ui.brailleDictBox.classList.add("hidden");
+  ui.btnToggleBraille.textContent = "📖 Dicionário de Ajuda";
+  ui.enigma4Feedback.classList.add("hidden");
+  ui.enigma4Feedback.className = "feedback-banner hidden";
+}
+
+function submitEnigma4Answer() {
+  const userText = ui.enigma4Input.value.trim().toLowerCase();
+  const expected = ENIGMAS.enigma4.answer.trim().toLowerCase();
+
+  if (!userText) {
+    playErrorSound();
+    ui.enigma4Feedback.textContent =
+      "📡 Escreve primeiro a mensagem que decifraste!";
+    ui.enigma4Feedback.className = "feedback-banner error";
+    ui.enigma4Feedback.classList.remove("hidden");
+    return;
+  }
+
+  if (userText === expected) {
+    playSuccessSound();
+    vibrateDevice([80, 50, 80, 50, 180]);
+    ui.enigma4Feedback.textContent =
+      "🏆 Resposta certa! A desbloquear a próxima pista...";
+    ui.enigma4Feedback.className = "feedback-banner success";
+    ui.enigma4Feedback.classList.remove("hidden");
+
+    setTimeout(function () {
+      showScreen("clue4");
+    }, 800);
+  } else {
+    playErrorSound();
+    vibrateDevice([120, 60, 120]);
+    ui.enigma4Feedback.textContent =
+      "❌ Não é bem isso! (Dica: o dicionário de Braille não vai ajudar 😂)";
+    ui.enigma4Feedback.className = "feedback-banner error";
+    ui.enigma4Feedback.classList.remove("hidden");
+  }
+}
+
+/* =========================================================
    UTILITÁRIOS
    ========================================================= */
 function clamp(value, min, max) {
@@ -972,6 +1109,19 @@ ui.devStepButtons.forEach(function (btn) {
         resetEnigma3();
         showScreen("enigma3");
       }
+      return;
+    }
+
+    if (targetStep === "4") {
+      stopEnigma1Loop();
+      stopQrScanner();
+      if (state.currentScreen === "enigma4") {
+        playSuccessSound();
+        showScreen("clue4");
+      } else {
+        resetEnigma4();
+        showScreen("enigma4");
+      }
     }
   });
 });
@@ -1008,6 +1158,34 @@ ui.btnBackToStart.addEventListener("click", function () {
 });
 
 ui.btnBackToStart3.addEventListener("click", function () {
+  stopEnigma1Loop();
+  stopQrScanner();
+  showScreen("intro");
+});
+
+ui.btnGotoEnigma4.addEventListener("click", function () {
+  resetEnigma4();
+  showScreen("enigma4");
+});
+
+ui.btnToggleBraille.addEventListener("click", function () {
+  const isHidden = ui.brailleDictBox.classList.toggle("hidden");
+  ui.btnToggleBraille.textContent = isHidden
+    ? "📖 Dicionário de Ajuda"
+    : "🙈 Fechar Dicionário";
+});
+
+ui.btnSubmitEnigma4.addEventListener("click", function () {
+  ensureAudioContext();
+  submitEnigma4Answer();
+});
+
+ui.btnReplayEnigma4.addEventListener("click", function () {
+  resetEnigma4();
+  showScreen("enigma4");
+});
+
+ui.btnBackToStart4.addEventListener("click", function () {
   stopEnigma1Loop();
   stopQrScanner();
   showScreen("intro");
