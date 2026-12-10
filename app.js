@@ -1654,11 +1654,13 @@ function initSnowfall() {
    ========================================================= */
 function isModeratorHost() {
   const host = window.location.hostname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
   return (
     host.endsWith("github.io") ||
     host === "localhost" ||
     host === "127.0.0.1" ||
-    host === ""
+    host === "" ||
+    params.get("mod") === "1"
   );
 }
 
@@ -1799,7 +1801,7 @@ async function moderateSubmission(submissionId, newStatus) {
 }
 
 function initModeratorVideoInbox() {
-  if (!supabaseClient || !ui.btnToggleModPanel || !ui.modVideosPanel) {
+  if (!ui.btnToggleModPanel || !ui.modVideosPanel) {
     return;
   }
 
@@ -1816,33 +1818,47 @@ function initModeratorVideoInbox() {
     });
   }
 
+  if (!supabaseClient) {
+    if (ui.modVideosList) {
+      ui.modVideosList.innerHTML =
+        '<p class="mod-empty-text">Sem ligação ao Supabase neste browser. Verifica a internet e recarrega.</p>';
+    }
+    return;
+  }
+
   loadModeratorSubmissions();
 
-  state.modRealtimeChannel = supabaseClient
-    .channel("mod-inbox")
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: SUPABASE_CONFIG.table
-      },
-      function () {
-        loadModeratorSubmissions();
-      }
-    )
-    .subscribe();
+  try {
+    state.modRealtimeChannel = supabaseClient
+      .channel("mod-inbox")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: SUPABASE_CONFIG.table
+        },
+        function () {
+          loadModeratorSubmissions();
+        }
+      )
+      .subscribe();
+  } catch (err) {
+    // Fallback de polling abaixo trata das atualizações
+  }
+
+  setInterval(function () {
+    if (ui.modVideosPanel && !ui.modVideosPanel.classList.contains("hidden")) {
+      loadModeratorSubmissions();
+    }
+  }, 4000);
 }
 
 /* =========================================================
    PAINEL DE DISTRAÇÕES (MOD) E POP-UP (JOGADORES)
    ========================================================= */
 function initModeratorDistractionPanel() {
-  if (
-    !supabaseClient ||
-    !ui.btnToggleDistractionPanel ||
-    !ui.modDistractionPanel
-  ) {
+  if (!ui.btnToggleDistractionPanel || !ui.modDistractionPanel) {
     return;
   }
 
