@@ -18,6 +18,12 @@ const ENIGMAS = {
   },
   enigma2: {
     id: 2,
+    question: "Gravem um vídeo de cada um a beber um bocado do shot (tem de se ver líquido a cair!).",
+    minDurationSec: 1.5,
+    clue: "Pista do próximo enigma (podes personalizar esta pista no ficheiro app.js!)."
+  },
+  enigma3: {
+    id: 3,
     question: "Próximo Enigma (Em Construção)",
     answer: null,
     clue: ""
@@ -31,7 +37,9 @@ const screens = {
   intro: document.getElementById("screen-intro"),
   enigma1: document.getElementById("screen-enigma-1"),
   clue1: document.getElementById("screen-clue-1"),
-  enigma2: document.getElementById("screen-enigma-2")
+  enigma2: document.getElementById("screen-enigma-2"),
+  clue2: document.getElementById("screen-clue-2"),
+  enigma3: document.getElementById("screen-enigma-3")
 };
 
 const ui = {
@@ -70,7 +78,24 @@ const ui = {
   btnStartEnigma1: document.getElementById("btn-start-enigma-1"),
   btnGotoEnigma2: document.getElementById("btn-goto-enigma-2"),
   btnReplayEnigma1: document.getElementById("btn-replay-enigma-1"),
+  btnGotoEnigma3: document.getElementById("btn-goto-enigma-3"),
+  btnReplayEnigma2: document.getElementById("btn-replay-enigma-2"),
   btnBackToStart: document.getElementById("btn-back-to-start"),
+
+  enigma2Question: document.getElementById("enigma-2-question"),
+  enigma2StatusPill: document.getElementById("enigma-2-status-pill"),
+  enigma2Feedback: document.getElementById("enigma-2-feedback"),
+  enigma2UploadActions: document.getElementById("enigma-2-upload-actions"),
+  videoPreviewBox: document.getElementById("video-preview-box"),
+  enigma2VideoPreview: document.getElementById("enigma-2-video-preview"),
+  enigma2VideoMeta: document.getElementById("enigma-2-video-meta"),
+  clue2Text: document.getElementById("clue-2-text"),
+  inputVideoRecord: document.getElementById("input-video-record"),
+  inputVideoUpload: document.getElementById("input-video-upload"),
+  btnRecordVideo: document.getElementById("btn-record-video"),
+  btnUploadVideo: document.getElementById("btn-upload-video"),
+  btnSubmitVideo: document.getElementById("btn-submit-video"),
+  btnChangeVideo: document.getElementById("btn-change-video"),
 
   btnToggleTestMode: document.getElementById("btn-toggle-test-mode"),
   testModeControls: document.getElementById("test-mode-controls"),
@@ -88,6 +113,10 @@ const state = {
   currentScreen: "intro",
   enigma1Running: false,
   enigma1Solved: false,
+  enigma2Solved: false,
+  enigma2VideoFile: null,
+  enigma2VideoUrl: null,
+  enigma2VideoDuration: 0,
 
   sensorActive: false,
   sensorHasData: false,
@@ -179,21 +208,38 @@ function showScreen(screenKey) {
   state.currentScreen = screenKey;
 
   if (screenKey === "intro" || screenKey === "enigma1") {
-    ui.progressBadge.textContent = "ENIGMA 1 DE 2";
+    ui.progressBadge.textContent = "ENIGMA 1 DE 3";
     ui.progressDots[0].className = "dot active";
     ui.progressDots[1].className = "dot";
+    ui.progressDots[2].className = "dot";
   }
 
   if (screenKey === "clue1") {
     ui.progressBadge.textContent = "ENIGMA 1 CONCLUÍDO";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot active";
+    ui.progressDots[2].className = "dot";
   }
 
   if (screenKey === "enigma2") {
-    ui.progressBadge.textContent = "ENIGMA 2 DE 2";
+    ui.progressBadge.textContent = "DESAFIO 2 DE 3";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot active";
+    ui.progressDots[2].className = "dot";
+  }
+
+  if (screenKey === "clue2") {
+    ui.progressBadge.textContent = "DESAFIO 2 CONCLUÍDO";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot active";
+  }
+
+  if (screenKey === "enigma3") {
+    ui.progressBadge.textContent = "ENIGMA 3 DE 3";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot active";
   }
 }
 
@@ -476,6 +522,109 @@ function updateLockUI(elapsedMs) {
 }
 
 /* =========================================================
+   LÓGICA DO DESAFIO 2 (VÍDEO DO SHOT)
+   ========================================================= */
+function resetEnigma2() {
+  if (state.enigma2VideoUrl) {
+    URL.revokeObjectURL(state.enigma2VideoUrl);
+  }
+
+  state.enigma2Solved = false;
+  state.enigma2VideoFile = null;
+  state.enigma2VideoUrl = null;
+  state.enigma2VideoDuration = 0;
+
+  ui.enigma2Question.textContent = ENIGMAS.enigma2.question;
+  ui.clue2Text.textContent = ENIGMAS.enigma2.clue;
+  ui.enigma2StatusPill.textContent = "Vídeo Obrigatório";
+  ui.enigma2VideoPreview.removeAttribute("src");
+  ui.enigma2VideoPreview.load();
+  ui.enigma2VideoMeta.textContent = "";
+  ui.inputVideoRecord.value = "";
+  ui.inputVideoUpload.value = "";
+
+  ui.enigma2UploadActions.classList.remove("hidden");
+  ui.videoPreviewBox.classList.add("hidden");
+  ui.enigma2Feedback.classList.add("hidden");
+  ui.enigma2Feedback.className = "feedback-banner hidden";
+}
+
+function handleVideoSelected(file) {
+  if (!file) {
+    return;
+  }
+
+  const isVideo =
+    (file.type && file.type.startsWith("video/")) ||
+    /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(file.name);
+
+  if (!isVideo) {
+    playErrorSound();
+    ui.enigma2Feedback.textContent =
+      "🥃 Esse ficheiro não parece ser um vídeo. Grava ou escolhe um vídeo válido!";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+    return;
+  }
+
+  if (state.enigma2VideoUrl) {
+    URL.revokeObjectURL(state.enigma2VideoUrl);
+  }
+
+  state.enigma2VideoFile = file;
+  state.enigma2VideoUrl = URL.createObjectURL(file);
+  state.enigma2VideoDuration = 0;
+
+  ui.enigma2VideoPreview.src = state.enigma2VideoUrl;
+  ui.enigma2VideoPreview.load();
+
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+  ui.enigma2VideoMeta.textContent = file.name + " • " + sizeMb + " MB";
+  ui.enigma2StatusPill.textContent = "Vídeo Carregado";
+
+  ui.enigma2UploadActions.classList.add("hidden");
+  ui.videoPreviewBox.classList.remove("hidden");
+  ui.enigma2Feedback.classList.add("hidden");
+}
+
+function submitEnigma2Video() {
+  if (!state.enigma2VideoFile) {
+    playErrorSound();
+    ui.enigma2Feedback.textContent =
+      "🥃 Precisas primeiro de gravar ou dar upload ao vídeo!";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+    return;
+  }
+
+  const duration = ui.enigma2VideoPreview.duration;
+  if (isFinite(duration) && duration < ENIGMAS.enigma2.minDurationSec) {
+    playErrorSound();
+    vibrateDevice([120, 60, 120]);
+    ui.enigma2Feedback.textContent =
+      "🥃 O vídeo é demasiado curto! Tem de dar para ver cada um a beber e o líquido a cair.";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+    return;
+  }
+
+  state.enigma2Solved = true;
+  playSuccessSound();
+  vibrateDevice([80, 50, 80, 50, 180]);
+
+  ui.enigma2StatusPill.textContent = "Vídeo Validado";
+  ui.enigma2Feedback.textContent =
+    "🔥 Vídeo validado! A desbloquear o próximo enigma...";
+  ui.enigma2Feedback.className = "feedback-banner success";
+  ui.enigma2Feedback.classList.remove("hidden");
+
+  setTimeout(function () {
+    ui.enigma2VideoPreview.pause();
+    showScreen("clue2");
+  }, 900);
+}
+
+/* =========================================================
    UTILITÁRIOS
    ========================================================= */
 function clamp(value, min, max) {
@@ -501,6 +650,7 @@ ui.btnStartEnigma1.addEventListener("click", async function () {
 
 ui.btnGotoEnigma2.addEventListener("click", function () {
   stopEnigma1Loop();
+  resetEnigma2();
   showScreen("enigma2");
 });
 
@@ -510,9 +660,55 @@ ui.btnReplayEnigma1.addEventListener("click", function () {
   startEnigma1Loop();
 });
 
+ui.btnGotoEnigma3.addEventListener("click", function () {
+  showScreen("enigma3");
+});
+
+ui.btnReplayEnigma2.addEventListener("click", function () {
+  resetEnigma2();
+  showScreen("enigma2");
+});
+
 ui.btnBackToStart.addEventListener("click", function () {
   stopEnigma1Loop();
   showScreen("intro");
+});
+
+ui.btnRecordVideo.addEventListener("click", function () {
+  ensureAudioContext();
+  ui.inputVideoRecord.click();
+});
+
+ui.btnUploadVideo.addEventListener("click", function () {
+  ensureAudioContext();
+  ui.inputVideoUpload.click();
+});
+
+ui.inputVideoRecord.addEventListener("change", function (event) {
+  handleVideoSelected(event.target.files[0]);
+});
+
+ui.inputVideoUpload.addEventListener("change", function (event) {
+  handleVideoSelected(event.target.files[0]);
+});
+
+ui.enigma2VideoPreview.addEventListener("loadedmetadata", function () {
+  const duration = ui.enigma2VideoPreview.duration;
+  if (isFinite(duration) && state.enigma2VideoFile) {
+    state.enigma2VideoDuration = duration;
+    const sizeMb = (state.enigma2VideoFile.size / (1024 * 1024)).toFixed(1);
+    ui.enigma2VideoMeta.textContent =
+      state.enigma2VideoFile.name + " • " + duration.toFixed(1) + "s • " + sizeMb + " MB";
+  }
+});
+
+ui.btnSubmitVideo.addEventListener("click", function () {
+  ensureAudioContext();
+  submitEnigma2Video();
+});
+
+ui.btnChangeVideo.addEventListener("click", function () {
+  resetEnigma2();
 });
 
 ui.btnClue1Moovit.addEventListener("click", function () {

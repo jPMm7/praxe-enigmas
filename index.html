@@ -30,10 +30,11 @@
   <main class="app-shell">
     <!-- Barra de Progresso dos Enigmas -->
     <header class="top-bar">
-      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 2</div>
+      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 3</div>
       <div class="progress-dots" id="progress-dots">
         <span class="dot active" data-step="1"></span>
         <span class="dot" data-step="2"></span>
+        <span class="dot" data-step="3"></span>
       </div>
     </header>
 
@@ -200,19 +201,125 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- ECRÃ 2: ENIGMA 2 (PRÓXIMO ENIGMA TEMPLATE) -->
+    <!-- ECRÃ 2: DESAFIO 2 (VÍDEO DO SHOT)          -->
     <!-- ========================================== -->
     <section id="screen-enigma-2" class="screen">
       <div class="card christmas-card">
         <div class="enigma-header">
-          <span class="enigma-tag">🔐 ENIGMA #02</span>
+          <span class="enigma-tag">🥃 DESAFIO #02</span>
+          <span class="sensor-pill" id="enigma-2-status-pill">Vídeo Obrigatório</span>
+        </div>
+
+        <div class="ornament-icon" aria-hidden="true">🥃</div>
+        <h2 class="title">Prova do Shot</h2>
+        <p class="question-text" id="enigma-2-question">
+          Gravem um vídeo de cada um a beber um bocado do shot (tem de se ver líquido a cair!).
+        </p>
+
+        <div class="rules-box">
+          <div class="rule-item">
+            <span class="rule-icon">🎬</span>
+            <span>Cada elemento tem de aparecer a beber um bocado do shot</span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon">💧</span>
+            <span>Tem de se ver claramente o <strong>líquido a cair</strong></span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon">📱</span>
+            <span>Grava agora com a câmara ou dá upload da galeria</span>
+          </div>
+        </div>
+
+        <!-- Inputs escondidos para gravar ou carregar vídeo -->
+        <input
+          type="file"
+          id="input-video-record"
+          class="hidden"
+          accept="video/*"
+          capture="environment"
+        />
+        <input
+          type="file"
+          id="input-video-upload"
+          class="hidden"
+          accept="video/*"
+        />
+
+        <!-- Botões iniciais de captura / upload -->
+        <div id="enigma-2-upload-actions" class="video-actions">
+          <button type="button" id="btn-record-video" class="btn-primary">
+            🎥 Gravar Vídeo Agora
+          </button>
+          <button type="button" id="btn-upload-video" class="btn-secondary">
+            📁 Dar Upload da Galeria
+          </button>
+        </div>
+
+        <!-- Pré-visualização do vídeo carregado -->
+        <div id="video-preview-box" class="video-preview-box hidden">
+          <video
+            id="enigma-2-video-preview"
+            class="video-preview"
+            controls
+            playsinline
+          ></video>
+          <p class="video-meta" id="enigma-2-video-meta"></p>
+          <button type="button" id="btn-submit-video" class="btn-primary">
+            ✅ Enviar Vídeo e Avançar
+          </button>
+          <button type="button" id="btn-change-video" class="btn-secondary">
+            🔄 Trocar Vídeo
+          </button>
+        </div>
+
+        <!-- Mensagem de Feedback -->
+        <div class="feedback-banner hidden" id="enigma-2-feedback"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 2B: PISTA DESBLOQUEADA (DESAFIO 2 OK) -->
+    <!-- ========================================== -->
+    <section id="screen-clue-2" class="screen">
+      <div class="card christmas-card success-card">
+        <div class="ornament-icon" aria-hidden="true">🔥</div>
+        <p class="eyebrow">DESAFIO #02 CONCLUÍDO</p>
+        <h2 class="title">Shot Validado!</h2>
+        <p class="subtitle">
+          Vídeo recebido com sucesso! Já podem avançar para o próximo enigma.
+        </p>
+
+        <div class="clue-box">
+          <span class="clue-tag">📍 PISTA PARA O ENIGMA #03</span>
+          <p class="clue-text" id="clue-2-text">
+            Pista do próximo enigma (podes personalizar esta pista no ficheiro app.js!).
+          </p>
+        </div>
+
+        <button id="btn-goto-enigma-3" class="btn-primary">
+          🔓 Abrir Enigma #03
+        </button>
+        <button id="btn-replay-enigma-2" class="btn-secondary">
+          🔄 Repetir Desafio #02
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ECRÃ 3: ENIGMA 3 (PRÓXIMO ENIGMA TEMPLATE) -->
+    <!-- ========================================== -->
+    <section id="screen-enigma-3" class="screen">
+      <div class="card christmas-card">
+        <div class="enigma-header">
+          <span class="enigma-tag">🔐 ENIGMA #03</span>
           <span class="sensor-pill">Em Construção</span>
         </div>
 
         <div class="ornament-icon" aria-hidden="true">🧭</div>
         <h2 class="title">Próximo Enigma</h2>
         <p class="subtitle">
-          Chegaste à segunda etapa da atividade! Quando quiserem adicionar o próximo enigma, basta configurar o ecrã #02 com o novo tema e desafio.
+          Chegaste à terceira etapa da atividade! Quando quiserem adicionar o próximo enigma, basta configurar o ecrã #03.
         </p>
 
         <button id="btn-back-to-start" class="btn-secondary">
