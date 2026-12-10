@@ -208,6 +208,7 @@ const ui = {
   modDistractionFeedback: document.getElementById("mod-distraction-feedback"),
   modDismissalAlert: document.getElementById("mod-dismissal-alert"),
   modDismissalsList: document.getElementById("mod-dismissals-list"),
+  btnClearDismissals: document.getElementById("btn-clear-dismissals"),
 
   distractionPopupOverlay: document.getElementById("distraction-popup-overlay"),
   distractionPopupTitle: document.getElementById("distraction-popup-title"),
@@ -2275,7 +2276,33 @@ function initModeratorDistractionPanel() {
     });
   }
 
+  if (ui.btnClearDismissals) {
+    ui.btnClearDismissals.addEventListener("click", function () {
+      clearModeratorDismissals();
+    });
+  }
+
   initModeratorDismissalListener();
+}
+
+async function clearModeratorDismissals() {
+  if (!supabaseClient) {
+    return;
+  }
+
+  await supabaseClient
+    .from(SUPABASE_CONFIG.dismissalsTable)
+    .delete()
+    .not("id", "is", null);
+
+  state.lastSeenDismissalId = null;
+  if (ui.modDismissalAlert) {
+    ui.modDismissalAlert.classList.add("hidden");
+  }
+  if (ui.modDismissalsList) {
+    ui.modDismissalsList.innerHTML =
+      '<p class="mod-empty-text">Ainda ninguém fechou um pop-up.</p>';
+  }
 }
 
 async function loadModeratorDismissals(notifyIfNew) {

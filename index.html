@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -736,7 +736,12 @@
       <div class="feedback-banner hidden" id="mod-distraction-feedback"></div>
       <div class="feedback-banner success hidden" id="mod-dismissal-alert"></div>
       <div class="mod-dismissals-box">
-        <span class="mod-dismissals-label">🔔 Pop-ups fechados pelos jogadores:</span>
+        <div class="mod-panel-header">
+          <span class="mod-dismissals-label">🔔 Pop-ups fechados pelos jogadores:</span>
+          <button type="button" id="btn-clear-dismissals" class="btn-link">
+            🧹 Limpar
+          </button>
+        </div>
         <div id="mod-dismissals-list" class="mod-dismissals-list">
           <p class="mod-empty-text">Ainda ninguém fechou um pop-up.</p>
         </div>
@@ -767,6 +772,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=29"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>
