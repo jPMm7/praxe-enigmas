@@ -960,37 +960,12 @@ function resetEnigma4() {
 }
 
 function submitEnigma4Answer() {
-  const userText = ui.enigma4Input.value.trim().toLowerCase();
-  const expected = ENIGMAS.enigma4.answer.trim().toLowerCase();
-
-  if (!userText) {
-    playErrorSound();
-    ui.enigma4Feedback.textContent =
-      "📡 Escreve primeiro a mensagem que decifraste!";
-    ui.enigma4Feedback.className = "feedback-banner error";
-    ui.enigma4Feedback.classList.remove("hidden");
-    return;
-  }
-
-  if (userText === expected) {
-    playSuccessSound();
-    vibrateDevice([80, 50, 80, 50, 180]);
-    ui.enigma4Feedback.textContent =
-      "🏆 Resposta certa! A desbloquear a próxima pista...";
-    ui.enigma4Feedback.className = "feedback-banner success";
-    ui.enigma4Feedback.classList.remove("hidden");
-
-    setTimeout(function () {
-      showScreen("clue4");
-    }, 800);
-  } else {
-    playErrorSound();
-    vibrateDevice([120, 60, 120]);
-    ui.enigma4Feedback.textContent =
-      "❌ Não é bem isso! (Dica: o dicionário de ajuda talvez não sirva para este código 😂)";
-    ui.enigma4Feedback.className = "feedback-banner error";
-    ui.enigma4Feedback.classList.remove("hidden");
-  }
+  playErrorSound();
+  vibrateDevice([120, 60, 120]);
+  ui.enigma4Feedback.textContent =
+    "😂 A app tá-se a cagar para o que vocês escrevem aqui — têm é de encontrar o próximo spot!";
+  ui.enigma4Feedback.className = "feedback-banner error";
+  ui.enigma4Feedback.classList.remove("hidden");
 }
 
 /* =========================================================
