@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -248,6 +248,15 @@
           accept="video/*"
         />
 
+        <!-- Nome da equipa/grupo -->
+        <input
+          type="text"
+          id="enigma-2-team-name"
+          class="text-answer-input"
+          placeholder="Nome da equipa / grupo (ex: Grupo 1)"
+          autocomplete="off"
+        />
+
         <!-- Botões iniciais de captura / upload -->
         <div id="enigma-2-upload-actions" class="video-actions">
           <button type="button" id="btn-record-video" class="btn-primary">
@@ -268,11 +277,20 @@
           ></video>
           <p class="video-meta" id="enigma-2-video-meta"></p>
           <button type="button" id="btn-submit-video" class="btn-primary">
-            ✅ Enviar Vídeo e Avançar
+            📤 Enviar Vídeo para Aprovação
           </button>
           <button type="button" id="btn-change-video" class="btn-secondary">
             🔄 Trocar Vídeo
           </button>
+        </div>
+
+        <!-- Estado de espera pela aprovação do moderador -->
+        <div id="enigma-2-waiting-box" class="waiting-box hidden">
+          <div class="waiting-spinner" aria-hidden="true">⏳</div>
+          <p class="waiting-title">Vídeo enviado para o Moderador!</p>
+          <p class="waiting-sub" id="enigma-2-waiting-sub">
+            A aguardar aprovação em tempo real... Assim que um moderador aprovar, o próximo passo abre sozinho!
+          </p>
         </div>
 
         <!-- Mensagem de Feedback -->
@@ -543,7 +561,7 @@
 
     <!-- Barra rápida de testagem entre steps (apenas moderador / GitHub Pages) -->
     <nav class="dev-step-bar hidden" id="dev-step-bar" aria-label="Atalhos de testagem">
-      <span class="dev-step-label">TESTE</span>
+      <span class="dev-step-label">MODO MODERADOR</span>
       <div class="dev-step-buttons" id="dev-step-buttons">
         <button type="button" class="dev-step-btn" data-dev-step="1">1</button>
         <button type="button" class="dev-step-btn" data-dev-step="2">2</button>
@@ -551,11 +569,28 @@
         <button type="button" class="dev-step-btn" data-dev-step="4">4</button>
         <button type="button" class="dev-step-btn" data-dev-step="5">5</button>
       </div>
+      <button type="button" id="btn-toggle-mod-panel" class="btn-mod-inbox">
+        📹 Vídeos para Aprovar <span id="mod-pending-badge" class="mod-badge">0</span>
+      </button>
       <span class="dev-step-hint">Atual = passa</span>
     </nav>
+
+    <!-- Painel de Aprovação de Vídeos (apenas moderador / GitHub Pages) -->
+    <section id="mod-videos-panel" class="mod-videos-panel hidden" aria-label="Vídeos recebidos">
+      <div class="mod-panel-header">
+        <span class="clue-tag">📹 VÍDEOS RECEBIDOS (TEMPO REAL)</span>
+        <button type="button" id="btn-refresh-mod-videos" class="btn-link">
+          🔄 Atualizar
+        </button>
+      </div>
+      <div id="mod-videos-list" class="mod-videos-list">
+        <p class="mod-empty-text">Ainda não chegou nenhum vídeo.</p>
+      </div>
+    </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

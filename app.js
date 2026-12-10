@@ -1,4 +1,23 @@
 /* =========================================================
+   CONFIGURAÇÃO SUPABASE (VÍDEOS EM TEMPO REAL)
+   ========================================================= */
+const SUPABASE_CONFIG = {
+  url: "https://wmkznagktsbrxfxndkbo.supabase.co",
+  publishableKey: "sb_publishable_jsgTUlB7ThyosAD0KP-ffw_pcQv4cqG",
+  bucket: "shot-videos",
+  table: "video_submissions"
+};
+
+const supabaseClient =
+  typeof window.supabase !== "undefined" &&
+  typeof window.supabase.createClient === "function"
+    ? window.supabase.createClient(
+        SUPABASE_CONFIG.url,
+        SUPABASE_CONFIG.publishableKey
+      )
+    : null;
+
+/* =========================================================
    CONFIGURAÇÃO DOS ENIGMAS
    ========================================================= */
 const ENIGMAS = {
@@ -138,10 +157,13 @@ const ui = {
   enigma2Question: document.getElementById("enigma-2-question"),
   enigma2StatusPill: document.getElementById("enigma-2-status-pill"),
   enigma2Feedback: document.getElementById("enigma-2-feedback"),
+  enigma2TeamName: document.getElementById("enigma-2-team-name"),
   enigma2UploadActions: document.getElementById("enigma-2-upload-actions"),
   videoPreviewBox: document.getElementById("video-preview-box"),
   enigma2VideoPreview: document.getElementById("enigma-2-video-preview"),
   enigma2VideoMeta: document.getElementById("enigma-2-video-meta"),
+  enigma2WaitingBox: document.getElementById("enigma-2-waiting-box"),
+  enigma2WaitingSub: document.getElementById("enigma-2-waiting-sub"),
   clue2Text: document.getElementById("clue-2-text"),
   clue2Audio: document.getElementById("clue-2-audio"),
   clue2AudioStatus: document.getElementById("clue-2-audio-status"),
@@ -149,6 +171,11 @@ const ui = {
   devStepBar: document.getElementById("dev-step-bar"),
   devStepButtons: document.querySelectorAll(".dev-step-btn"),
   testModeWrapper: document.getElementById("test-mode-wrapper"),
+  btnToggleModPanel: document.getElementById("btn-toggle-mod-panel"),
+  modPendingBadge: document.getElementById("mod-pending-badge"),
+  modVideosPanel: document.getElementById("mod-videos-panel"),
+  btnRefreshModVideos: document.getElementById("btn-refresh-mod-videos"),
+  modVideosList: document.getElementById("mod-videos-list"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -176,6 +203,11 @@ const state = {
   enigma2VideoFile: null,
   enigma2VideoUrl: null,
   enigma2VideoDuration: 0,
+  enigma2Submitting: false,
+  enigma2SubmissionId: null,
+  enigma2WaitChannel: null,
+  enigma2PollTimer: null,
+  modRealtimeChannel: null,
   enigma3Solved: false,
   qrScanning: false,
   qrStream: null,
@@ -692,6 +724,20 @@ function updateLockUI(elapsedMs) {
    LÓGICA DO DESAFIO 2 (VÍDEO DO SHOT)
    ========================================================= */
 function resetEnigma2() {
+function stopEnigma2WaitListeners() {
+  if (state.enigma2WaitChannel && supabaseClient) {
+    supabaseClient.removeChannel(state.enigma2WaitChannel);
+    state.enigma2WaitChannel = null;
+  }
+  if (state.enigma2PollTimer) {
+    clearInterval(state.enigma2PollTimer);
+    state.enigma2PollTimer = null;
+  }
+}
+
+function resetEnigma2() {
+  stopEnigma2WaitListeners();
+
   if (state.enigma2VideoUrl) {
     URL.revokeObjectURL(state.enigma2VideoUrl);
   }
@@ -700,6 +746,8 @@ function resetEnigma2() {
   state.enigma2VideoFile = null;
   state.enigma2VideoUrl = null;
   state.enigma2VideoDuration = 0;
+  state.enigma2Submitting = false;
+  state.enigma2SubmissionId = null;
 
   ui.enigma2Question.textContent = ENIGMAS.enigma2.question;
   ui.clue2Text.textContent = ENIGMAS.enigma2.clue;
@@ -713,8 +761,13 @@ function resetEnigma2() {
   ui.inputVideoRecord.value = "";
   ui.inputVideoUpload.value = "";
 
+  ui.enigma2TeamName.disabled = false;
+  ui.enigma2TeamName.classList.remove("hidden");
   ui.enigma2UploadActions.classList.remove("hidden");
   ui.videoPreviewBox.classList.add("hidden");
+  ui.enigma2WaitingBox.classList.add("hidden");
+  ui.btnSubmitVideo.disabled = false;
+  ui.btnSubmitVideo.textContent = "📤 Enviar Vídeo para Aprovação";
   ui.enigma2Feedback.classList.add("hidden");
   ui.enigma2Feedback.className = "feedback-banner hidden";
 }
@@ -757,7 +810,11 @@ function handleVideoSelected(file) {
   ui.enigma2Feedback.classList.add("hidden");
 }
 
-function submitEnigma2Video() {
+async function submitEnigma2Video() {
+  if (state.enigma2Submitting) {
+    return;
+  }
+
   if (!state.enigma2VideoFile) {
     playErrorSound();
     ui.enigma2Feedback.textContent =
@@ -778,20 +835,153 @@ function submitEnigma2Video() {
     return;
   }
 
-  state.enigma2Solved = true;
-  playSuccessSound();
-  vibrateDevice([80, 50, 80, 50, 180]);
+  if (!supabaseClient) {
+    playErrorSound();
+    ui.enigma2Feedback.textContent =
+      "❌ Erro de ligação ao servidor de vídeos. Recarrega a página!";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+    return;
+  }
 
-  ui.enigma2StatusPill.textContent = "Vídeo Validado";
-  ui.enigma2Feedback.textContent =
-    "🔥 Vídeo validado! A desbloquear o próximo enigma...";
-  ui.enigma2Feedback.className = "feedback-banner success";
-  ui.enigma2Feedback.classList.remove("hidden");
+  state.enigma2Submitting = true;
+  ui.btnSubmitVideo.disabled = true;
+  ui.btnSubmitVideo.textContent = "⏳ A enviar vídeo...";
+  ui.enigma2Feedback.classList.add("hidden");
 
-  setTimeout(function () {
+  try {
+    const file = state.enigma2VideoFile;
+    const teamName = ui.enigma2TeamName.value.trim() || "Equipa sem nome";
+    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : "mp4";
+    const filePath =
+      Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+    const uploadRes = await supabaseClient.storage
+      .from(SUPABASE_CONFIG.bucket)
+      .upload(filePath, file, {
+        contentType: file.type || "video/mp4",
+        upsert: false
+      });
+
+    if (uploadRes.error) {
+      throw uploadRes.error;
+    }
+
+    const publicUrlRes = supabaseClient.storage
+      .from(SUPABASE_CONFIG.bucket)
+      .getPublicUrl(filePath);
+    const videoUrl = publicUrlRes.data.publicUrl;
+
+    const insertRes = await supabaseClient
+      .from(SUPABASE_CONFIG.table)
+      .insert({
+        team_name: teamName,
+        video_path: filePath,
+        video_url: videoUrl,
+        status: "pending"
+      })
+      .select("id, status")
+      .single();
+
+    if (insertRes.error) {
+      throw insertRes.error;
+    }
+
+    state.enigma2SubmissionId = insertRes.data.id;
+    state.enigma2Submitting = false;
+
     ui.enigma2VideoPreview.pause();
-    showScreen("clue2");
-  }, 900);
+    ui.enigma2TeamName.disabled = true;
+    ui.videoPreviewBox.classList.add("hidden");
+    ui.enigma2WaitingBox.classList.remove("hidden");
+    ui.enigma2StatusPill.textContent = "Aguarda Moderador";
+
+    listenForEnigma2Approval(state.enigma2SubmissionId);
+  } catch (err) {
+    state.enigma2Submitting = false;
+    ui.btnSubmitVideo.disabled = false;
+    ui.btnSubmitVideo.textContent = "📤 Enviar Vídeo para Aprovação";
+    playErrorSound();
+    ui.enigma2Feedback.textContent =
+      "❌ Não foi possível enviar o vídeo (máx 50 MB). Tenta novamente!";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+  }
+}
+
+function handleEnigma2ModDecision(newStatus) {
+  if (state.enigma2Solved) {
+    return;
+  }
+
+  if (newStatus === "approved") {
+    stopEnigma2WaitListeners();
+    state.enigma2Solved = true;
+    playSuccessSound();
+    vibrateDevice([80, 50, 80, 50, 180]);
+
+    ui.enigma2WaitingBox.classList.add("hidden");
+    ui.enigma2StatusPill.textContent = "Aprovado!";
+    ui.enigma2Feedback.textContent =
+      "🔥 O moderador aprovou o vídeo! A desbloquear o próximo enigma...";
+    ui.enigma2Feedback.className = "feedback-banner success";
+    ui.enigma2Feedback.classList.remove("hidden");
+
+    setTimeout(function () {
+      showScreen("clue2");
+    }, 900);
+    return;
+  }
+
+  if (newStatus === "rejected") {
+    stopEnigma2WaitListeners();
+    playErrorSound();
+    vibrateDevice([140, 60, 140]);
+
+    resetEnigma2();
+    ui.enigma2Feedback.textContent =
+      "❌ O moderador rejeitou o vídeo! Tem de se ver cada um a beber e o líquido a cair. Gravem outro!";
+    ui.enigma2Feedback.className = "feedback-banner error";
+    ui.enigma2Feedback.classList.remove("hidden");
+  }
+}
+
+function listenForEnigma2Approval(submissionId) {
+  stopEnigma2WaitListeners();
+  if (!supabaseClient || !submissionId) {
+    return;
+  }
+
+  state.enigma2WaitChannel = supabaseClient
+    .channel("submission-" + submissionId)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: SUPABASE_CONFIG.table,
+        filter: "id=eq." + submissionId
+      },
+      function (payload) {
+        if (payload.new && payload.new.status) {
+          handleEnigma2ModDecision(payload.new.status);
+        }
+      }
+    )
+    .subscribe();
+
+  state.enigma2PollTimer = setInterval(async function () {
+    const res = await supabaseClient
+      .from(SUPABASE_CONFIG.table)
+      .select("status")
+      .eq("id", submissionId)
+      .single();
+
+    if (!res.error && res.data && res.data.status) {
+      handleEnigma2ModDecision(res.data.status);
+    }
+  }, 3000);
 }
 
 /* =========================================================
@@ -1459,6 +1649,7 @@ function initModeratorMode() {
     if (ui.testModeWrapper) {
       ui.testModeWrapper.classList.remove("hidden");
     }
+    initModeratorVideoInbox();
     return;
   }
 
@@ -1469,6 +1660,151 @@ function initModeratorMode() {
   if (ui.testModeWrapper) {
     ui.testModeWrapper.remove();
   }
+  if (ui.modVideosPanel) {
+    ui.modVideosPanel.remove();
+  }
+}
+
+async function loadModeratorSubmissions() {
+  if (!supabaseClient || !ui.modVideosList) {
+    return;
+  }
+
+  const res = await supabaseClient
+    .from(SUPABASE_CONFIG.table)
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(25);
+
+  if (res.error) {
+    ui.modVideosList.innerHTML =
+      '<p class="mod-empty-text">Erro ao carregar vídeos do Supabase.</p>';
+    return;
+  }
+
+  const rows = res.data || [];
+  const pendingCount = rows.filter(function (row) {
+    return row.status === "pending";
+  }).length;
+
+  if (ui.modPendingBadge) {
+    ui.modPendingBadge.textContent = String(pendingCount);
+  }
+
+  if (rows.length === 0) {
+    ui.modVideosList.innerHTML =
+      '<p class="mod-empty-text">Ainda não chegou nenhum vídeo.</p>';
+    return;
+  }
+
+  ui.modVideosList.innerHTML = "";
+  rows.forEach(function (row) {
+    const card = document.createElement("div");
+    card.className = "mod-video-card status-" + row.status;
+
+    const top = document.createElement("div");
+    top.className = "mod-video-top";
+
+    const name = document.createElement("span");
+    name.className = "mod-team-name";
+    name.textContent = row.team_name;
+
+    const statusLabel =
+      row.status === "approved"
+        ? "Aprovado"
+        : row.status === "rejected"
+        ? "Rejeitado"
+        : "Pendente";
+
+    const pill = document.createElement("span");
+    pill.className = "mod-status-pill " + row.status;
+    pill.textContent = statusLabel;
+
+    top.appendChild(name);
+    top.appendChild(pill);
+
+    const video = document.createElement("video");
+    video.className = "mod-video-player";
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.src = row.video_url;
+
+    const actions = document.createElement("div");
+    actions.className = "mod-decision-row";
+
+    const approveBtn = document.createElement("button");
+    approveBtn.type = "button";
+    approveBtn.className = "btn-mod-approve";
+    approveBtn.textContent = "✅ Aprovar";
+    approveBtn.addEventListener("click", function () {
+      moderateSubmission(row.id, "approved");
+    });
+
+    const rejectBtn = document.createElement("button");
+    rejectBtn.type = "button";
+    rejectBtn.className = "btn-mod-reject";
+    rejectBtn.textContent = "❌ Rejeitar";
+    rejectBtn.addEventListener("click", function () {
+      moderateSubmission(row.id, "rejected");
+    });
+
+    actions.appendChild(approveBtn);
+    actions.appendChild(rejectBtn);
+
+    card.appendChild(top);
+    card.appendChild(video);
+    card.appendChild(actions);
+    ui.modVideosList.appendChild(card);
+  });
+}
+
+async function moderateSubmission(submissionId, newStatus) {
+  if (!supabaseClient) {
+    return;
+  }
+  await supabaseClient
+    .from(SUPABASE_CONFIG.table)
+    .update({ status: newStatus })
+    .eq("id", submissionId);
+
+  loadModeratorSubmissions();
+}
+
+function initModeratorVideoInbox() {
+  if (!supabaseClient || !ui.btnToggleModPanel || !ui.modVideosPanel) {
+    return;
+  }
+
+  ui.btnToggleModPanel.addEventListener("click", function () {
+    const isHidden = ui.modVideosPanel.classList.toggle("hidden");
+    if (!isHidden) {
+      loadModeratorSubmissions();
+    }
+  });
+
+  if (ui.btnRefreshModVideos) {
+    ui.btnRefreshModVideos.addEventListener("click", function () {
+      loadModeratorSubmissions();
+    });
+  }
+
+  loadModeratorSubmissions();
+
+  state.modRealtimeChannel = supabaseClient
+    .channel("mod-inbox")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: SUPABASE_CONFIG.table
+      },
+      function () {
+        loadModeratorSubmissions();
+      }
+    )
+    .subscribe();
 }
 
 initModeratorMode();

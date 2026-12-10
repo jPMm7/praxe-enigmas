@@ -965,6 +965,191 @@ body {
 }
 
 /* =========================================================
+   ESPERA DE APROVAÇÃO E PAINEL DE MODERADOR (SUPABASE)
+   ========================================================= */
+.waiting-box {
+  background: rgba(245, 204, 108, 0.1);
+  border: 1.5px dashed rgba(245, 204, 108, 0.5);
+  border-radius: 16px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.waiting-spinner {
+  font-size: 2.2rem;
+  animation: speakerPulse 1.3s infinite ease-in-out;
+}
+
+.waiting-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+.waiting-sub {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.btn-mod-inbox {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(245, 204, 108, 0.45);
+  background: rgba(245, 204, 108, 0.14);
+  color: #fffaf0;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.mod-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-red);
+  color: #fff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mod-videos-panel {
+  background: var(--card-bg);
+  border: 1.5px solid var(--card-border);
+  border-radius: 20px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mod-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-videos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mod-empty-text {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 10px 0;
+}
+
+.mod-video-card {
+  background: rgba(5, 16, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mod-video-card.status-pending {
+  border-color: rgba(245, 204, 108, 0.6);
+}
+
+.mod-video-card.status-approved {
+  border-color: rgba(34, 160, 107, 0.55);
+}
+
+.mod-video-card.status-rejected {
+  border-color: rgba(255, 92, 108, 0.45);
+}
+
+.mod-video-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-team-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #fffaf0;
+}
+
+.mod-status-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.mod-status-pill.pending {
+  background: rgba(245, 204, 108, 0.2);
+  color: var(--accent-gold);
+}
+
+.mod-status-pill.approved {
+  background: rgba(34, 160, 107, 0.24);
+  color: #8bf5c3;
+}
+
+.mod-status-pill.rejected {
+  background: rgba(255, 92, 108, 0.22);
+  color: #ff9aa4;
+}
+
+.mod-video-player {
+  width: 100%;
+  max-height: 240px;
+  border-radius: 12px;
+  background: #040c09;
+}
+
+.mod-decision-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-mod-approve,
+.btn-mod-reject {
+  padding: 11px 10px;
+  border: none;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btn-mod-approve {
+  background: linear-gradient(135deg, #22a06b, #15734b);
+}
+
+.btn-mod-reject {
+  background: linear-gradient(135deg, #c92a3e, #8e1827);
+}
+
+/* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */
 .dev-step-bar {
