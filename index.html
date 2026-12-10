@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -424,31 +424,31 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- ECRÃ 4: ENIGMA 4 (MORSE + DICIONÁRIO BRAILLE) -->
+    <!-- ECRÃ 4: ENIGMA 4 (MENSAGEM SECRETA)        -->
     <!-- ========================================== -->
     <section id="screen-enigma-4" class="screen">
       <div class="card christmas-card">
         <div class="enigma-header">
           <span class="enigma-tag">📡 ENIGMA #04</span>
-          <span class="sensor-pill">Código Morse</span>
+          <span class="sensor-pill">Mensagem Secreta</span>
         </div>
 
-        <div class="ornament-icon" aria-hidden="true">••• ——— •••</div>
-        <h2 class="title">Mensagem em Morse</h2>
+        <div class="ornament-icon" aria-hidden="true">🔐</div>
+        <h2 class="title">Mensagem Misteriosa</h2>
         <p class="question-text" id="enigma-4-question">
-          No spot da bola há uma mensagem em Código Morse. Decifrem-na e escrevam a resposta abaixo!
+          No local da pista há uma mensagem escondida. Decifrem-na e escrevam a resposta abaixo!
         </p>
 
         <button type="button" id="btn-toggle-braille" class="btn-secondary">
           📖 Dicionário de Ajuda
         </button>
 
-        <!-- Dicionário de Braille (troll para Código Morse!) -->
+        <!-- Dicionário de símbolos (troll!) -->
         <div id="braille-dict-box" class="braille-dict-box hidden">
           <div class="braille-dict-header">
-            <span class="clue-tag">⠃⠗⠁⠊⠇⠇⠑ • DICIONÁRIO DE BRAILLE</span>
+            <span class="clue-tag">📖 GUIA DE TRADUÇÃO OFICIAL</span>
             <p class="braille-dict-sub">
-              Guia oficial de pontos em relevo (esperamos que ajude com o Morse 😇)
+              Tabela de símbolos para ajudar a decifrar a mensagem 😇
             </p>
           </div>
           <div class="braille-grid" id="braille-grid"></div>
@@ -478,9 +478,9 @@
       <div class="card christmas-card success-card">
         <div class="ornament-icon" aria-hidden="true">🏆</div>
         <p class="eyebrow">ENIGMA #04 CONCLUÍDO</p>
-        <h2 class="title">Morse Decifrado!</h2>
+        <h2 class="title">Mensagem Decifrada!</h2>
         <p class="subtitle">
-          Mesmo com o dicionário de Braille conseguiram decifrar! Aqui fica a próxima pista:
+          Conseguiram decifrar a mensagem! Aqui fica a próxima pista:
         </p>
 
         <div class="clue-box">
@@ -513,6 +513,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

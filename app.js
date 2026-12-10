@@ -31,7 +31,7 @@ const ENIGMAS = {
   },
   enigma4: {
     id: 4,
-    question: "No spot da bola há uma mensagem em Código Morse. Decifrem-na e escrevam a resposta abaixo!",
+    question: "No local da pista há uma mensagem escondida. Decifrem-na e escrevam a resposta abaixo!",
     answer: "BOLA",
     clue: "Pista do próximo enigma (podes personalizar a resposta e pista no ficheiro app.js!)."
   }
@@ -987,7 +987,7 @@ function submitEnigma4Answer() {
     playErrorSound();
     vibrateDevice([120, 60, 120]);
     ui.enigma4Feedback.textContent =
-      "❌ Não é bem isso! (Dica: o dicionário de Braille não vai ajudar 😂)";
+      "❌ Não é bem isso! (Dica: o dicionário de ajuda talvez não sirva para este código 😂)";
     ui.enigma4Feedback.className = "feedback-banner error";
     ui.enigma4Feedback.classList.remove("hidden");
   }
