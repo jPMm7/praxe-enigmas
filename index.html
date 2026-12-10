@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -68,6 +68,20 @@
             <span class="rule-icon">⚖️</span>
             <span>Pousa numa <strong>superfície plana</strong> por <strong>3s</strong> para trancar e validar</span>
           </div>
+        </div>
+
+        <div class="team-create-box">
+          <label for="intro-team-name" class="team-create-label">
+            🏷️ Nome da vossa equipa
+          </label>
+          <input
+            type="text"
+            id="intro-team-name"
+            class="text-answer-input"
+            placeholder="Ex: Os Renas do Inph..."
+            maxlength="40"
+            autocomplete="off"
+          />
         </div>
 
         <button id="btn-start-enigma-1" class="btn-primary">
@@ -587,6 +601,9 @@
         <button type="button" class="dev-step-btn" data-dev-step="4">4</button>
         <button type="button" class="dev-step-btn" data-dev-step="5">5</button>
       </div>
+      <button type="button" id="btn-toggle-timeline-panel" class="btn-mod-inbox">
+        🧭 Progresso das Equipas <span id="mod-teams-badge" class="mod-badge">0</span>
+      </button>
       <button type="button" id="btn-toggle-mod-panel" class="btn-mod-inbox">
         📹 Vídeos para Aprovar <span id="mod-pending-badge" class="mod-badge">0</span>
       </button>
@@ -598,6 +615,19 @@
       </button>
       <span class="dev-step-hint">Atual = passa</span>
     </nav>
+
+    <!-- Painel Timeline das Equipas (apenas moderador) -->
+    <section id="mod-timeline-panel" class="mod-videos-panel hidden" aria-label="Progresso das equipas">
+      <div class="mod-panel-header">
+        <span class="clue-tag">🧭 TIMELINE DAS EQUIPAS (TEMPO REAL)</span>
+        <button type="button" id="btn-refresh-mod-timeline" class="btn-link">
+          🔄 Atualizar
+        </button>
+      </div>
+      <div id="mod-timeline-list" class="mod-videos-list">
+        <p class="mod-empty-text">Ainda nenhuma equipa começou.</p>
+      </div>
+    </section>
 
     <!-- Painel de Pedidos de Ajuda (apenas moderador) -->
     <section id="mod-help-panel" class="mod-videos-panel hidden" aria-label="Pedidos de ajuda">
@@ -856,6 +886,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

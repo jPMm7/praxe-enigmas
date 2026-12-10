@@ -1535,6 +1535,82 @@ body {
 }
 
 /* =========================================================
+   CRIAÇÃO DE EQUIPA E TIMELINE DE PROGRESSO (MOD)
+   ========================================================= */
+.team-create-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team-create-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  text-align: center;
+}
+
+.timeline-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.timeline-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px 2px;
+}
+
+.timeline-track::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.12);
+  z-index: 0;
+}
+
+.timeline-node {
+  position: relative;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: #0b1d16;
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timeline-node.is-done {
+  background: var(--accent-green);
+  border-color: #8bf5c3;
+  color: #04150e;
+}
+
+.timeline-node.is-current {
+  background: var(--accent-gold);
+  border-color: #fff6d6;
+  color: #0b1d16;
+  box-shadow: 0 0 12px rgba(245, 204, 108, 0.65);
+  transform: scale(1.1);
+}
+
+/* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */
 .dev-step-bar {

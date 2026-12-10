@@ -11,7 +11,21 @@ const SUPABASE_CONFIG = {
   dismissalsTable: "distraction_dismissals",
   miniPresetsTable: "mini_presets",
   helpBucket: "help-photos",
-  helpTable: "help_requests"
+  helpTable: "help_requests",
+  teamProgressTable: "team_progress"
+};
+
+const STAGE_META = {
+  intro: { step: 0, enigmaNum: 1, label: "Início" },
+  enigma1: { step: 1, enigmaNum: 1, label: "Enigma #01 — Giroscópio" },
+  clue1: { step: 2, enigmaNum: 2, label: "Pista #01 — A caminho do Shot" },
+  enigma2: { step: 3, enigmaNum: 2, label: "Desafio #02 — Vídeo do Shot" },
+  clue2: { step: 4, enigmaNum: 3, label: "Pista #02 — Áudio em Russo" },
+  enigma3: { step: 5, enigmaNum: 3, label: "Enigma #03 — Caça ao QR Code" },
+  clue3: { step: 6, enigmaNum: 4, label: "Pista #03 — Spot da Bola" },
+  enigma4: { step: 7, enigmaNum: 4, label: "Enigma #04 — Mensagem + Almofariz" },
+  clue4: { step: 8, enigmaNum: 5, label: "Pista #04 — A caminho do #05" },
+  enigma5: { step: 9, enigmaNum: 5, label: "Enigma #05 — Pica-Pau Amarelo" }
 };
 
 const HELP_REFERENCE_POSES = [
@@ -113,6 +127,7 @@ const screens = {
 const ui = {
   progressBadge: document.getElementById("progress-badge"),
   progressDots: document.querySelectorAll("#progress-dots .dot"),
+  introTeamName: document.getElementById("intro-team-name"),
   sensorError: document.getElementById("sensor-error"),
   sensorStatusPill: document.getElementById("sensor-status-pill"),
 
@@ -196,6 +211,12 @@ const ui = {
   devStepBar: document.getElementById("dev-step-bar"),
   devStepButtons: document.querySelectorAll(".dev-step-btn"),
   testModeWrapper: document.getElementById("test-mode-wrapper"),
+  btnToggleTimelinePanel: document.getElementById("btn-toggle-timeline-panel"),
+  modTeamsBadge: document.getElementById("mod-teams-badge"),
+  modTimelinePanel: document.getElementById("mod-timeline-panel"),
+  btnRefreshModTimeline: document.getElementById("btn-refresh-mod-timeline"),
+  modTimelineList: document.getElementById("mod-timeline-list"),
+
   btnToggleModPanel: document.getElementById("btn-toggle-mod-panel"),
   modPendingBadge: document.getElementById("mod-pending-badge"),
   modVideosPanel: document.getElementById("mod-videos-panel"),
@@ -283,6 +304,9 @@ const ui = {
    ========================================================= */
 const state = {
   currentScreen: "intro",
+  teamId: null,
+  teamName: "",
+  modTimelineChannel: null,
   enigma1Running: false,
   enigma1Solved: false,
   enigma2Solved: false,
@@ -428,6 +452,7 @@ function showScreen(screenKey) {
   screens[screenKey].classList.add("active");
   state.currentScreen = screenKey;
   saveProgress();
+  syncTeamProgress(screenKey);
 
   if (screenKey === "intro" || screenKey === "enigma1") {
     ui.progressBadge.textContent = "ENIGMA 1 DE 5";
@@ -1394,6 +1419,32 @@ function vibrateDevice(pattern) {
    ========================================================= */
 ui.btnStartEnigma1.addEventListener("click", async function () {
   ensureAudioContext();
+
+  const enteredName = ui.introTeamName ? ui.introTeamName.value.trim() : "";
+  if (!isModeratorHost() && !enteredName) {
+    playErrorSound();
+    ui.sensorError.textContent = "🏷️ Escrevam primeiro o nome da vossa equipa!";
+    ui.sensorError.classList.remove("hidden");
+    if (ui.introTeamName) {
+      ui.introTeamName.focus();
+    }
+    return;
+  }
+
+  if (enteredName) {
+    state.teamName = enteredName;
+    if (!state.teamId) {
+      state.teamId =
+        "team-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    }
+    if (ui.enigma2TeamName) {
+      ui.enigma2TeamName.value = state.teamName;
+    }
+    if (ui.helpTeamName) {
+      ui.helpTeamName.value = state.teamName;
+    }
+  }
+
   await requestGyroscopePermission();
   resetEnigma1();
   showScreen("enigma1");
@@ -1861,6 +1912,7 @@ function initModeratorMode() {
     if (ui.testModeWrapper) {
       ui.testModeWrapper.classList.remove("hidden");
     }
+    initModeratorTimeline();
     initModeratorVideoInbox();
     initModeratorHelpInbox();
     initModeratorDistractionPanel();
@@ -1873,6 +1925,9 @@ function initModeratorMode() {
   }
   if (ui.testModeWrapper) {
     ui.testModeWrapper.remove();
+  }
+  if (ui.modTimelinePanel) {
+    ui.modTimelinePanel.remove();
   }
   if (ui.modVideosPanel) {
     ui.modVideosPanel.remove();
@@ -3089,12 +3144,14 @@ function saveProgress() {
   try {
     const payload = {
       currentScreen: state.currentScreen,
+      teamId: state.teamId,
+      teamName: state.teamName,
       enigma1Solved: state.enigma1Solved,
       enigma2Solved: state.enigma2Solved,
       enigma3Solved: state.enigma3Solved,
       enigma2SubmissionId: state.enigma2SubmissionId,
       enigma2SubmissionIds: state.enigma2SubmissionIds,
-      enigma2TeamName: ui.enigma2TeamName ? ui.enigma2TeamName.value : ""
+      enigma2TeamName: ui.enigma2TeamName ? ui.enigma2TeamName.value : state.teamName
     };
     localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
   } catch (err) {}
@@ -3112,12 +3169,20 @@ function restoreProgress() {
       return;
     }
 
+    state.teamId = saved.teamId || null;
+    state.teamName = saved.teamName || saved.enigma2TeamName || "";
     state.enigma1Solved = Boolean(saved.enigma1Solved);
     state.enigma2Solved = Boolean(saved.enigma2Solved);
     state.enigma3Solved = Boolean(saved.enigma3Solved);
 
-    if (ui.enigma2TeamName && saved.enigma2TeamName) {
-      ui.enigma2TeamName.value = saved.enigma2TeamName;
+    if (ui.introTeamName && state.teamName) {
+      ui.introTeamName.value = state.teamName;
+    }
+    if (ui.enigma2TeamName && state.teamName) {
+      ui.enigma2TeamName.value = state.teamName;
+    }
+    if (ui.helpTeamName && state.teamName) {
+      ui.helpTeamName.value = state.teamName;
     }
 
     if (saved.currentScreen === "enigma1") {
@@ -3625,6 +3690,170 @@ function initModeratorHelpInbox() {
   setInterval(function () {
     loadModeratorHelpRequests();
   }, 5000);
+}
+
+/* =========================================================
+   TIMELINE DE PROGRESSO DAS EQUIPAS (SUPABASE)
+   ========================================================= */
+async function syncTeamProgress(screenKey) {
+  if (!supabaseClient || isModeratorHost() || !state.teamId || !state.teamName) {
+    return;
+  }
+
+  const meta = STAGE_META[screenKey] || STAGE_META.enigma1;
+  try {
+    await supabaseClient.from(SUPABASE_CONFIG.teamProgressTable).upsert({
+      id: state.teamId,
+      team_name: state.teamName,
+      current_screen: screenKey,
+      stage_label: meta.label,
+      stage_step: meta.step,
+      updated_at: new Date().toISOString()
+    });
+  } catch (err) {}
+}
+
+async function loadModeratorTimeline() {
+  if (!supabaseClient || !ui.modTimelineList) {
+    return;
+  }
+
+  const res = await supabaseClient
+    .from(SUPABASE_CONFIG.teamProgressTable)
+    .select("*")
+    .order("stage_step", { ascending: false })
+    .order("updated_at", { ascending: false })
+    .limit(30);
+
+  if (res.error) {
+    return;
+  }
+
+  const rows = res.data || [];
+  if (ui.modTeamsBadge) {
+    ui.modTeamsBadge.textContent = String(rows.length);
+  }
+
+  if (rows.length === 0) {
+    ui.modTimelineList.innerHTML =
+      '<p class="mod-empty-text">Ainda nenhuma equipa começou.</p>';
+    return;
+  }
+
+  ui.modTimelineList.innerHTML = "";
+  rows.forEach(function (row) {
+    const card = document.createElement("div");
+    card.className = "mod-video-card status-pending";
+
+    const top = document.createElement("div");
+    top.className = "mod-video-top";
+
+    const name = document.createElement("span");
+    name.className = "mod-team-name";
+    name.textContent = "🏷️ " + row.team_name;
+
+    const rightGroup = document.createElement("div");
+    rightGroup.className = "mod-video-header-right";
+
+    const timeStr = new Date(row.updated_at).toLocaleTimeString("pt-PT", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    const pill = document.createElement("span");
+    pill.className = "mod-status-pill approved";
+    pill.textContent = timeStr;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-mod-delete-video";
+    delBtn.textContent = "🗑️";
+    delBtn.addEventListener("click", async function () {
+      await supabaseClient
+        .from(SUPABASE_CONFIG.teamProgressTable)
+        .delete()
+        .eq("id", row.id);
+      loadModeratorTimeline();
+    });
+
+    rightGroup.appendChild(pill);
+    rightGroup.appendChild(delBtn);
+    top.appendChild(name);
+    top.appendChild(rightGroup);
+
+    const metaRow = document.createElement("div");
+    metaRow.className = "timeline-meta-row";
+    metaRow.textContent = row.stage_label || "Enigma #01";
+
+    const meta = STAGE_META[row.current_screen] || { step: row.stage_step || 1, enigmaNum: 1 };
+    const track = document.createElement("div");
+    track.className = "timeline-track";
+
+    for (let n = 1; n <= 5; n++) {
+      const node = document.createElement("span");
+      node.className = "timeline-node";
+      node.textContent = String(n);
+
+      if (n < meta.enigmaNum) {
+        node.classList.add("is-done");
+      } else if (n === meta.enigmaNum) {
+        node.classList.add("is-current");
+      }
+
+      track.appendChild(node);
+    }
+
+    card.appendChild(top);
+    card.appendChild(metaRow);
+    card.appendChild(track);
+    ui.modTimelineList.appendChild(card);
+  });
+}
+
+function initModeratorTimeline() {
+  if (!ui.btnToggleTimelinePanel || !ui.modTimelinePanel) {
+    return;
+  }
+
+  ui.btnToggleTimelinePanel.addEventListener("click", function () {
+    const isHidden = ui.modTimelinePanel.classList.toggle("hidden");
+    if (!isHidden) {
+      loadModeratorTimeline();
+    }
+  });
+
+  if (ui.btnRefreshModTimeline) {
+    ui.btnRefreshModTimeline.addEventListener("click", function () {
+      loadModeratorTimeline();
+    });
+  }
+
+  if (!supabaseClient) {
+    return;
+  }
+
+  loadModeratorTimeline();
+
+  try {
+    state.modTimelineChannel = supabaseClient
+      .channel("mod-team-timeline")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: SUPABASE_CONFIG.teamProgressTable
+        },
+        function () {
+          loadModeratorTimeline();
+        }
+      )
+      .subscribe();
+  } catch (err) {}
+
+  setInterval(function () {
+    loadModeratorTimeline();
+  }, 4000);
 }
 
 initModeratorMode();
