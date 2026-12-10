@@ -293,16 +293,22 @@
         <div class="clue-box">
           <span class="clue-tag">🎧 PISTA EM ÁUDIO PARA O ENIGMA #03</span>
           <p class="clue-text" id="clue-2-text">
-            Ouve com atenção a mensagem secreta para descobrires o próximo local.
+            Toca no altifalante para ouvir a pista secreta.
           </p>
           <div class="audio-clue-wrapper">
-            <button type="button" id="btn-play-clue-2-audio" class="btn-audio-clue">
-              🔊 Ouvir Pista em Áudio
+            <button
+              type="button"
+              id="btn-play-clue-2-audio"
+              class="btn-speaker-hero"
+              aria-label="Ouvir pista em áudio"
+            >
+              <span class="speaker-icon" aria-hidden="true">🔊</span>
             </button>
+            <span class="speaker-status" id="clue-2-audio-status">
+              Toca para ouvir
+            </span>
             <audio
               id="clue-2-audio"
-              class="clue-audio-player"
-              controls
               playsinline
               preload="auto"
               src="assets/pista2-russo.mp3"
@@ -340,6 +346,17 @@
         </button>
       </div>
     </section>
+
+    <!-- Barra rápida de testagem entre steps -->
+    <nav class="dev-step-bar" aria-label="Atalhos de testagem">
+      <span class="dev-step-label">TESTE</span>
+      <div class="dev-step-buttons" id="dev-step-buttons">
+        <button type="button" class="dev-step-btn" data-dev-step="1">1</button>
+        <button type="button" class="dev-step-btn" data-dev-step="2">2</button>
+        <button type="button" class="dev-step-btn" data-dev-step="3">3</button>
+      </div>
+      <span class="dev-step-hint">Atual = passa</span>
+    </nav>
   </main>
 
   <script src="app.js"></script>

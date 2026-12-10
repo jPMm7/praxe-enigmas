@@ -92,7 +92,9 @@ const ui = {
   enigma2VideoMeta: document.getElementById("enigma-2-video-meta"),
   clue2Text: document.getElementById("clue-2-text"),
   clue2Audio: document.getElementById("clue-2-audio"),
+  clue2AudioStatus: document.getElementById("clue-2-audio-status"),
   btnPlayClue2Audio: document.getElementById("btn-play-clue-2-audio"),
+  devStepButtons: document.querySelectorAll(".dev-step-btn"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -244,6 +246,35 @@ function showScreen(screenKey) {
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot active";
   }
+
+  updateDevStepBar(screenKey);
+}
+
+function updateDevStepBar(screenKey) {
+  ui.devStepButtons.forEach(function (btn) {
+    const step = btn.getAttribute("data-dev-step");
+    btn.className = "dev-step-btn";
+
+    if (step === "1") {
+      if (screenKey === "enigma1") {
+        btn.classList.add("active");
+      } else if (screenKey !== "intro") {
+        btn.classList.add("done");
+      }
+    }
+
+    if (step === "2") {
+      if (screenKey === "enigma2") {
+        btn.classList.add("active");
+      } else if (screenKey === "clue2" || screenKey === "enigma3") {
+        btn.classList.add("done");
+      }
+    }
+
+    if (step === "3" && screenKey === "enigma3") {
+      btn.classList.add("active");
+    }
+  });
 }
 
 /* =========================================================
@@ -540,6 +571,8 @@ function resetEnigma2() {
   ui.enigma2Question.textContent = ENIGMAS.enigma2.question;
   ui.clue2Text.textContent = ENIGMAS.enigma2.clue;
   ui.clue2Audio.src = ENIGMAS.enigma2.clueAudioSrc;
+  ui.clue2AudioStatus.textContent = "Toca para ouvir";
+  ui.btnPlayClue2Audio.classList.remove("is-playing");
   ui.enigma2StatusPill.textContent = "Vídeo Obrigatório";
   ui.enigma2VideoPreview.removeAttribute("src");
   ui.enigma2VideoPreview.load();
@@ -681,20 +714,64 @@ ui.btnPlayClue2Audio.addEventListener("click", function () {
 });
 
 ui.clue2Audio.addEventListener("play", function () {
-  ui.btnPlayClue2Audio.textContent = "🔊 A reproduzir pista...";
+  ui.clue2AudioStatus.textContent = "A reproduzir pista...";
   ui.btnPlayClue2Audio.classList.add("is-playing");
 });
 
 ui.clue2Audio.addEventListener("ended", function () {
-  ui.btnPlayClue2Audio.textContent = "🔊 Ouvir Novamente";
+  ui.clue2AudioStatus.textContent = "Toca para ouvir novamente";
   ui.btnPlayClue2Audio.classList.remove("is-playing");
 });
 
 ui.clue2Audio.addEventListener("pause", function () {
   if (!ui.clue2Audio.ended) {
-    ui.btnPlayClue2Audio.textContent = "🔊 Ouvir Pista em Áudio";
+    ui.clue2AudioStatus.textContent = "Toca para ouvir";
     ui.btnPlayClue2Audio.classList.remove("is-playing");
   }
+});
+
+ui.devStepButtons.forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    ensureAudioContext();
+    const targetStep = btn.getAttribute("data-dev-step");
+    ui.clue2Audio.pause();
+
+    if (targetStep === "1") {
+      if (state.currentScreen === "enigma1") {
+        stopEnigma1Loop();
+        state.enigma1Solved = true;
+        playSuccessSound();
+        showScreen("clue1");
+      } else {
+        resetEnigma1();
+        showScreen("enigma1");
+        startEnigma1Loop();
+      }
+      return;
+    }
+
+    if (targetStep === "2") {
+      stopEnigma1Loop();
+      if (state.currentScreen === "enigma2") {
+        state.enigma2Solved = true;
+        playSuccessSound();
+        showScreen("clue2");
+      } else {
+        resetEnigma2();
+        showScreen("enigma2");
+      }
+      return;
+    }
+
+    if (targetStep === "3") {
+      stopEnigma1Loop();
+      if (state.currentScreen === "enigma3") {
+        playSuccessSound();
+      } else {
+        showScreen("enigma3");
+      }
+    }
+  });
 });
 
 ui.btnBackToStart.addEventListener("click", function () {
