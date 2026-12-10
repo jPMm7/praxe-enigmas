@@ -1690,6 +1690,7 @@ function isModeratorHost() {
   const host = window.location.hostname.toLowerCase();
   const params = new URLSearchParams(window.location.search);
   return (
+    host.includes("praxe-mod") ||
     host.endsWith("github.io") ||
     host === "localhost" ||
     host === "127.0.0.1" ||
