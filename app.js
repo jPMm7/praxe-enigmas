@@ -10,7 +10,7 @@ const ENIGMAS = {
     maxPin: 9999,
     startPin: 0,
     flatGammaTolerance: 3.5,
-    flatBetaTolerance: 6.0,
+    flatBetaTolerance: 3.0,
     lockDurationMs: 3000,
     clueCoords: "41°10'39.1\"N 8°35'44.9\"W",
     clueMoovitUrl: "moovit://directions?dest_lat=41.177528&dest_lon=-8.595806&dest_name=41.177528%2C%20-8.595806&partner_id=PraxeEnigmas",
