@@ -253,6 +253,13 @@ const state = {
       text: "Letícia a 20 Km de si",
       imageUrl: "assets/guarda-rios.jpg",
       file: null
+    },
+    {
+      id: "gina",
+      label: "Gina",
+      text: "vaGINAs velhas perto de ti",
+      imageUrl: "assets/gina.jpg",
+      file: null
     }
   ],
   distractionSending: false,
@@ -1929,10 +1936,8 @@ function renderMiniPresetsList() {
 
     item.addEventListener("click", function () {
       state.selectedMiniPresetId = preset.id;
-      if (ui.modDistractionTitle && preset.text) {
-        ui.modDistractionTitle.value = preset.text;
-      }
       renderMiniPresetsList();
+      sendMiniPresetPopup(preset);
     });
 
     ui.miniPresetsList.appendChild(item);
@@ -1949,7 +1954,7 @@ function setDistractionMode(mode) {
   if (ui.distractionTextGroup) {
     ui.distractionTextGroup.classList.toggle(
       "hidden",
-      mode === "photo" || mode === "redirect"
+      mode === "photo" || mode === "redirect" || mode === "mini"
     );
   }
   if (ui.distractionPhotoGroup) {
@@ -1964,13 +1969,10 @@ function setDistractionMode(mode) {
   if (ui.distractionMiniGroup) {
     ui.distractionMiniGroup.classList.toggle("hidden", mode !== "mini");
   }
+  if (ui.btnSendDistraction) {
+    ui.btnSendDistraction.classList.toggle("hidden", mode === "mini");
+  }
   if (mode === "mini") {
-    const currentPreset = state.miniPresets.find(function (p) {
-      return p.id === state.selectedMiniPresetId;
-    });
-    if (currentPreset && ui.modDistractionTitle && !ui.modDistractionTitle.value.trim()) {
-      ui.modDistractionTitle.value = currentPreset.text;
-    }
     renderMiniPresetsList();
   }
   if (ui.modDistractionFeedback) {
@@ -2160,6 +2162,69 @@ function initModeratorDismissalListener() {
   setInterval(function () {
     loadModeratorDismissals(true);
   }, 4000);
+}
+
+async function sendMiniPresetPopup(preset) {
+  if (!preset || !supabaseClient) {
+    return;
+  }
+
+  ui.modDistractionFeedback.textContent =
+    "⏳ A mandar " + preset.label + "...";
+  ui.modDistractionFeedback.className = "feedback-banner success";
+  ui.modDistractionFeedback.classList.remove("hidden");
+
+  try {
+    let imageUrl = "";
+
+    if (preset.file) {
+      const file = preset.file;
+      const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+      const filePath =
+        Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+      const uploadRes = await supabaseClient.storage
+        .from(SUPABASE_CONFIG.distractionsBucket)
+        .upload(filePath, file, {
+          contentType: file.type || "image/jpeg",
+          upsert: false
+        });
+
+      if (uploadRes.error) {
+        throw uploadRes.error;
+      }
+
+      const publicUrlRes = supabaseClient.storage
+        .from(SUPABASE_CONFIG.distractionsBucket)
+        .getPublicUrl(filePath);
+      imageUrl = publicUrlRes.data.publicUrl;
+      preset.imageUrl = imageUrl;
+      preset.file = null;
+    } else {
+      imageUrl = new URL(preset.imageUrl, window.location.href).href;
+    }
+
+    const insertRes = await supabaseClient
+      .from(SUPABASE_CONFIG.distractionsTable)
+      .insert({
+        title: preset.text || preset.label,
+        image_url: imageUrl,
+        redirect_url: "",
+        popup_style: "mini"
+      });
+
+    if (insertRes.error) {
+      throw insertRes.error;
+    }
+
+    ui.modDistractionFeedback.textContent =
+      "🫧 " + preset.label + " enviado!";
+  } catch (err) {
+    ui.modDistractionFeedback.textContent =
+      "❌ Erro ao enviar " + preset.label + ". Tenta novamente!";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+  }
 }
 
 async function sendDistractionPopup() {
