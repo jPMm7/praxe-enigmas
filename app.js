@@ -2322,6 +2322,17 @@ function showPlayerDistractionPopup(row) {
       ui.miniToastText.textContent = state.lastSeenDistractionTitle;
     }
     ui.miniDistractionToast.classList.remove("hidden");
+
+    const pad = 10;
+    const toastW = ui.miniDistractionToast.offsetWidth || 260;
+    const toastH = ui.miniDistractionToast.offsetHeight || 66;
+    const maxLeft = Math.max(pad, window.innerWidth - toastW - pad);
+    const maxTop = Math.max(pad, window.innerHeight - toastH - pad);
+    const randomLeft = Math.floor(pad + Math.random() * (maxLeft - pad));
+    const randomTop = Math.floor(pad + Math.random() * (maxTop - pad));
+
+    ui.miniDistractionToast.style.left = randomLeft + "px";
+    ui.miniDistractionToast.style.top = randomTop + "px";
     return;
   }
 

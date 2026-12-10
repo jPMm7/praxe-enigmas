@@ -1367,15 +1367,14 @@ body {
   gap: 8px;
 }
 
-/* Mini Pop-up flutuante nos jogadores */
+/* Mini Pop-up flutuante nos jogadores (posição aleatória no ecrã) */
 .mini-distraction-toast {
   position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 20px;
+  left: 12px;
   z-index: 9998;
-  width: calc(100% - 32px);
-  max-width: 390px;
+  width: auto;
+  max-width: min(300px, calc(100vw - 24px));
   background: rgba(15, 34, 27, 0.96);
   border: 1.5px solid var(--accent-gold);
   border-radius: 999px;
