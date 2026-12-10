@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -141,8 +141,8 @@
         <!-- Mensagem de Feedback -->
         <div class="feedback-banner hidden" id="enigma-1-feedback"></div>
 
-        <!-- Modo Teste (para PC / dispositivos sem giroscópio) -->
-        <div class="test-mode-wrapper">
+        <!-- Modo Teste (apenas moderador / GitHub Pages) -->
+        <div class="test-mode-wrapper hidden" id="test-mode-wrapper">
           <button type="button" id="btn-toggle-test-mode" class="btn-link">
             🛠️ Modo Teste (PC / Sem Giroscópio)
           </button>
@@ -541,8 +541,8 @@
       </div>
     </section>
 
-    <!-- Barra rápida de testagem entre steps -->
-    <nav class="dev-step-bar" aria-label="Atalhos de testagem">
+    <!-- Barra rápida de testagem entre steps (apenas moderador / GitHub Pages) -->
+    <nav class="dev-step-bar hidden" id="dev-step-bar" aria-label="Atalhos de testagem">
       <span class="dev-step-label">TESTE</span>
       <div class="dev-step-buttons" id="dev-step-buttons">
         <button type="button" class="dev-step-btn" data-dev-step="1">1</button>
@@ -556,6 +556,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

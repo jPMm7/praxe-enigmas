@@ -146,7 +146,9 @@ const ui = {
   clue2Audio: document.getElementById("clue-2-audio"),
   clue2AudioStatus: document.getElementById("clue-2-audio-status"),
   btnPlayClue2Audio: document.getElementById("btn-play-clue-2-audio"),
+  devStepBar: document.getElementById("dev-step-bar"),
   devStepButtons: document.querySelectorAll(".dev-step-btn"),
+  testModeWrapper: document.getElementById("test-mode-wrapper"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -1436,5 +1438,39 @@ function initSnowfall() {
   drawSnow();
 }
 
+/* =========================================================
+   MODO MODERADOR (GITHUB.IO) VS JOGADOR (VERCEL)
+   ========================================================= */
+function isModeratorHost() {
+  const host = window.location.hostname.toLowerCase();
+  return (
+    host.endsWith("github.io") ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === ""
+  );
+}
+
+function initModeratorMode() {
+  if (isModeratorHost()) {
+    if (ui.devStepBar) {
+      ui.devStepBar.classList.remove("hidden");
+    }
+    if (ui.testModeWrapper) {
+      ui.testModeWrapper.classList.remove("hidden");
+    }
+    return;
+  }
+
+  state.testMode = false;
+  if (ui.devStepBar) {
+    ui.devStepBar.remove();
+  }
+  if (ui.testModeWrapper) {
+    ui.testModeWrapper.remove();
+  }
+}
+
+initModeratorMode();
 initCardUtensils();
 initSnowfall();
