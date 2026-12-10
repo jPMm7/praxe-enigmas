@@ -186,7 +186,9 @@ const ui = {
   distractionModeTabs: document.querySelectorAll(".distraction-tab"),
   distractionTextGroup: document.getElementById("distraction-text-group"),
   distractionPhotoGroup: document.getElementById("distraction-photo-group"),
+  distractionRedirectGroup: document.getElementById("distraction-redirect-group"),
   modDistractionTitle: document.getElementById("mod-distraction-title"),
+  modDistractionRedirectUrl: document.getElementById("mod-distraction-redirect-url"),
   inputDistractionImage: document.getElementById("input-distraction-image"),
   btnPickDistractionImage: document.getElementById("btn-pick-distraction-image"),
   modDistractionPreview: document.getElementById("mod-distraction-preview"),
@@ -335,6 +337,7 @@ function showScreen(screenKey) {
 
   screens[screenKey].classList.add("active");
   state.currentScreen = screenKey;
+  saveProgress();
 
   if (screenKey === "intro" || screenKey === "enigma1") {
     ui.progressBadge.textContent = "ENIGMA 1 DE 5";
@@ -922,6 +925,7 @@ async function submitEnigma2Video() {
 
     state.enigma2SubmissionId = insertRes.data.id;
     state.enigma2Submitting = false;
+    saveProgress();
 
     ui.enigma2VideoPreview.pause();
     ui.enigma2TeamName.disabled = true;
@@ -1876,10 +1880,19 @@ function setDistractionMode(mode) {
   });
 
   if (ui.distractionTextGroup) {
-    ui.distractionTextGroup.classList.toggle("hidden", mode === "photo");
+    ui.distractionTextGroup.classList.toggle(
+      "hidden",
+      mode === "photo" || mode === "redirect"
+    );
   }
   if (ui.distractionPhotoGroup) {
-    ui.distractionPhotoGroup.classList.toggle("hidden", mode === "text");
+    ui.distractionPhotoGroup.classList.toggle(
+      "hidden",
+      mode === "text" || mode === "redirect"
+    );
+  }
+  if (ui.distractionRedirectGroup) {
+    ui.distractionRedirectGroup.classList.toggle("hidden", mode !== "redirect");
   }
   if (ui.modDistractionFeedback) {
     ui.modDistractionFeedback.classList.add("hidden");
@@ -2038,9 +2051,17 @@ async function sendDistractionPopup() {
   }
 
   const mode = state.distractionMode;
-  const title = mode === "photo" ? "" : ui.modDistractionTitle.value.trim();
+  const title =
+    mode === "photo" || mode === "redirect"
+      ? ""
+      : ui.modDistractionTitle.value.trim();
+  const redirectUrl =
+    mode === "redirect" && ui.modDistractionRedirectUrl
+      ? ui.modDistractionRedirectUrl.value.trim()
+      : "";
   const needsPhoto = mode === "photo" || mode === "both";
   const needsText = mode === "text" || mode === "both";
+  const needsRedirect = mode === "redirect";
 
   if (needsPhoto && !state.distractionFile) {
     ui.modDistractionFeedback.textContent = "🖼️ Escolhe primeiro uma foto!";
@@ -2056,9 +2077,17 @@ async function sendDistractionPopup() {
     return;
   }
 
+  if (needsRedirect && !/^https?:\/\//i.test(redirectUrl)) {
+    ui.modDistractionFeedback.textContent =
+      "🔗 Cola um link válido a começar por https:// ou http://";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+    ui.modDistractionFeedback.classList.remove("hidden");
+    return;
+  }
+
   state.distractionSending = true;
   ui.btnSendDistraction.disabled = true;
-  ui.btnSendDistraction.textContent = "⏳ A enviar pop-up...";
+  ui.btnSendDistraction.textContent = "⏳ A enviar...";
   ui.modDistractionFeedback.classList.add("hidden");
 
   try {
@@ -2092,7 +2121,8 @@ async function sendDistractionPopup() {
       .from(SUPABASE_CONFIG.distractionsTable)
       .insert({
         title: title,
-        image_url: imageUrl
+        image_url: imageUrl,
+        redirect_url: redirectUrl
       });
 
     if (insertRes.error) {
@@ -2102,8 +2132,9 @@ async function sendDistractionPopup() {
     state.distractionSending = false;
     ui.btnSendDistraction.disabled = false;
     ui.btnSendDistraction.textContent = "💥 Mandar Pop-Up Agora!";
-    ui.modDistractionFeedback.textContent =
-      "🎭 Pop-up enviado! Apareceu nos telemóveis dos jogadores!";
+    ui.modDistractionFeedback.textContent = needsRedirect
+      ? "🔗 Redirect enviado! Os jogadores foram redirecionados!"
+      : "🎭 Pop-up enviado! Apareceu nos telemóveis dos jogadores!";
     ui.modDistractionFeedback.className = "feedback-banner success";
     ui.modDistractionFeedback.classList.remove("hidden");
   } catch (err) {
@@ -2118,11 +2149,21 @@ async function sendDistractionPopup() {
 }
 
 function showPlayerDistractionPopup(row) {
-  if (
-    !row ||
-    (!row.image_url && (!row.title || !row.title.trim())) ||
-    row.id === state.lastSeenDistractionId
-  ) {
+  if (!row || row.id === state.lastSeenDistractionId) {
+    return;
+  }
+
+  if (row.redirect_url && /^https?:\/\//i.test(row.redirect_url)) {
+    state.lastSeenDistractionId = row.id;
+    saveProgress();
+    try {
+      sessionStorage.setItem("praxe_last_redirect_id", row.id);
+    } catch (err) {}
+    window.location.href = row.redirect_url;
+    return;
+  }
+
+  if (!row.image_url && (!row.title || !row.title.trim())) {
     return;
   }
 
@@ -2197,7 +2238,7 @@ async function initPlayerDistractionListener() {
   state.distractionPollTimer = setInterval(async function () {
     const res = await supabaseClient
       .from(SUPABASE_CONFIG.distractionsTable)
-      .select("id, title, image_url")
+      .select("id, title, image_url, redirect_url")
       .order("created_at", { ascending: false })
       .limit(1);
 
@@ -2207,6 +2248,96 @@ async function initPlayerDistractionListener() {
   }, 4000);
 }
 
+/* =========================================================
+   PERSISTÊNCIA DE PROGRESSO (LOCALSTORAGE)
+   ========================================================= */
+const PROGRESS_STORAGE_KEY = "praxe_enigmas_progress_v1";
+
+function saveProgress() {
+  try {
+    const payload = {
+      currentScreen: state.currentScreen,
+      enigma1Solved: state.enigma1Solved,
+      enigma2Solved: state.enigma2Solved,
+      enigma3Solved: state.enigma3Solved,
+      enigma2SubmissionId: state.enigma2SubmissionId,
+      enigma2TeamName: ui.enigma2TeamName ? ui.enigma2TeamName.value : ""
+    };
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (err) {}
+}
+
+function restoreProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.currentScreen || !screens[saved.currentScreen]) {
+      return;
+    }
+
+    state.enigma1Solved = Boolean(saved.enigma1Solved);
+    state.enigma2Solved = Boolean(saved.enigma2Solved);
+    state.enigma3Solved = Boolean(saved.enigma3Solved);
+
+    if (ui.enigma2TeamName && saved.enigma2TeamName) {
+      ui.enigma2TeamName.value = saved.enigma2TeamName;
+    }
+
+    if (saved.currentScreen === "enigma1") {
+      resetEnigma1();
+      showScreen("enigma1");
+      startEnigma1Loop();
+      return;
+    }
+
+    if (saved.currentScreen === "enigma2") {
+      resetEnigma2();
+      if (saved.enigma2TeamName && ui.enigma2TeamName) {
+        ui.enigma2TeamName.value = saved.enigma2TeamName;
+      }
+      if (saved.enigma2SubmissionId && !state.enigma2Solved) {
+        state.enigma2SubmissionId = saved.enigma2SubmissionId;
+        ui.enigma2TeamName.disabled = true;
+        ui.enigma2UploadActions.classList.add("hidden");
+        ui.videoPreviewBox.classList.add("hidden");
+        ui.enigma2WaitingBox.classList.remove("hidden");
+        ui.enigma2StatusPill.textContent = "Aguarda Moderador";
+        showScreen("enigma2");
+        listenForEnigma2Approval(saved.enigma2SubmissionId);
+        return;
+      }
+      showScreen("enigma2");
+      return;
+    }
+
+    if (saved.currentScreen === "enigma3") {
+      resetEnigma3();
+      showScreen("enigma3");
+      return;
+    }
+
+    if (saved.currentScreen === "enigma4") {
+      resetEnigma4();
+      showScreen("enigma4");
+      return;
+    }
+
+    showScreen(saved.currentScreen);
+  } catch (err) {}
+}
+
+window.addEventListener("pagehide", saveProgress);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "hidden") {
+    saveProgress();
+  }
+});
+
 initModeratorMode();
+restoreProgress();
 initCardUtensils();
 initSnowfall();
