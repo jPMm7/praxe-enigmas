@@ -12,10 +12,9 @@ const ENIGMAS = {
     flatGammaTolerance: 3.5,
     flatBetaTolerance: 3.0,
     lockDurationMs: 3000,
-    clueCoords: "41°10'39.1\"N 8°35'44.9\"W",
-    clueMoovitUrl: "moovit://directions?dest_lat=41.177528&dest_lon=-8.595806&dest_name=41.177528%2C%20-8.595806&partner_id=PraxeEnigmas",
-    clueMoovitWebFallback: "https://www.moovit.com/?to=41.177528%2C%20-8.595806&tll=41.177528_-8.595806&lang=pt",
-    clue: "Dirige-te a estas coordenadas exatas para encontrar o próximo enigma."
+    clueMoovitUrl: "moovit://directions?dest_lat=41.177528&dest_lon=-8.595806&dest_name=Destino%20Secreto&partner_id=PraxeEnigmas",
+    clueMoovitWebFallback: "https://www.moovit.com/?to=Destino%20Secreto&tll=41.177528_-8.595806&lang=pt",
+    clue: "Abre o trajeto no Moovit para descobrires onde fica o próximo enigma."
   },
   enigma2: {
     id: 2,
@@ -43,10 +42,8 @@ const ui = {
 
   enigma1Question: document.getElementById("enigma-1-question"),
   enigma1Feedback: document.getElementById("enigma-1-feedback"),
-  clue1Coords: document.getElementById("clue-1-coords"),
   clue1Text: document.getElementById("clue-1-text"),
   btnClue1Moovit: document.getElementById("btn-clue-1-moovit"),
-  btnCopyCoords1: document.getElementById("btn-copy-coords-1"),
 
   pinDisplay: document.getElementById("pin-display"),
   pinDigits: [
@@ -266,10 +263,8 @@ function resetEnigma1() {
   state.enigma1Solved = false;
 
   ui.enigma1Question.textContent = ENIGMAS.enigma1.question;
-  ui.clue1Coords.textContent = ENIGMAS.enigma1.clueCoords;
   ui.clue1Text.textContent = ENIGMAS.enigma1.clue;
   ui.btnClue1Moovit.href = ENIGMAS.enigma1.clueMoovitUrl;
-  ui.btnCopyCoords1.textContent = "📋 Copiar Coordenadas";
   ui.enigma1Feedback.classList.add("hidden");
   ui.enigma1Feedback.className = "feedback-banner hidden";
   ui.pinDisplay.classList.remove("is-locking", "is-error");
@@ -518,18 +513,6 @@ ui.btnReplayEnigma1.addEventListener("click", function () {
 ui.btnBackToStart.addEventListener("click", function () {
   stopEnigma1Loop();
   showScreen("intro");
-});
-
-ui.btnCopyCoords1.addEventListener("click", async function () {
-  try {
-    await navigator.clipboard.writeText(ENIGMAS.enigma1.clueCoords);
-    ui.btnCopyCoords1.textContent = "✅ Coordenadas Copiadas!";
-    setTimeout(function () {
-      ui.btnCopyCoords1.textContent = "📋 Copiar Coordenadas";
-    }, 2000);
-  } catch (err) {
-    ui.btnCopyCoords1.textContent = "Seleciona as coordenadas acima";
-  }
 });
 
 ui.btnClue1Moovit.addEventListener("click", function () {
