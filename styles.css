@@ -1125,28 +1125,40 @@ body {
 
 .mod-decision-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.btn-mod-approve,
-.btn-mod-reject {
-  padding: 11px 10px;
-  border: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 4px;
   border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mod-switch-btn {
+  padding: 9px 6px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: #fff;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
-.btn-mod-approve {
-  background: linear-gradient(135deg, #22a06b, #15734b);
-}
-
-.btn-mod-reject {
+.mod-switch-btn.is-active-rejected {
   background: linear-gradient(135deg, #c92a3e, #8e1827);
+  color: #fff;
+}
+
+.mod-switch-btn.is-active-pending {
+  background: rgba(245, 204, 108, 0.28);
+  color: var(--accent-gold);
+}
+
+.mod-switch-btn.is-active-approved {
+  background: linear-gradient(135deg, #22a06b, #15734b);
+  color: #fff;
 }
 
 /* =========================================================

@@ -249,6 +249,8 @@ const state = {
   enigma2VideoDuration: 0,
   enigma2Submitting: false,
   enigma2SubmissionId: null,
+  enigma2SubmissionIds: [],
+  lastRejectedSubmissionId: null,
   enigma2WaitChannel: null,
   enigma2PollTimer: null,
   modRealtimeChannel: null,
@@ -962,6 +964,10 @@ async function submitEnigma2Video() {
     }
 
     state.enigma2SubmissionId = insertRes.data.id;
+    if (!state.enigma2SubmissionIds.includes(insertRes.data.id)) {
+      state.enigma2SubmissionIds.push(insertRes.data.id);
+    }
+    state.lastRejectedSubmissionId = null;
     state.enigma2Submitting = false;
     saveProgress();
 
@@ -971,7 +977,7 @@ async function submitEnigma2Video() {
     ui.enigma2WaitingBox.classList.remove("hidden");
     ui.enigma2StatusPill.textContent = "Aguarda Moderador";
 
-    listenForEnigma2Approval(state.enigma2SubmissionId);
+    listenForEnigma2Approval();
   } catch (err) {
     state.enigma2Submitting = false;
     ui.btnSubmitVideo.disabled = false;
@@ -984,14 +990,19 @@ async function submitEnigma2Video() {
   }
 }
 
-function handleEnigma2ModDecision(newStatus) {
-  if (state.enigma2Solved) {
+function handleEnigma2RowsUpdate(rows) {
+  if (state.enigma2Solved || !Array.isArray(rows) || rows.length === 0) {
     return;
   }
 
-  if (newStatus === "approved") {
+  const anyApproved = rows.some(function (row) {
+    return row.status === "approved";
+  });
+
+  if (anyApproved) {
     stopEnigma2WaitListeners();
     state.enigma2Solved = true;
+    saveProgress();
     playSuccessSound();
     vibrateDevice([80, 50, 80, 50, 180]);
 
@@ -1008,54 +1019,78 @@ function handleEnigma2ModDecision(newStatus) {
     return;
   }
 
-  if (newStatus === "rejected") {
-    stopEnigma2WaitListeners();
+  const latestRow = rows.find(function (row) {
+    return row.id === state.enigma2SubmissionId;
+  });
+
+  if (
+    latestRow &&
+    latestRow.status === "rejected" &&
+    state.lastRejectedSubmissionId !== latestRow.id
+  ) {
+    state.lastRejectedSubmissionId = latestRow.id;
     playErrorSound();
     vibrateDevice([140, 60, 140]);
 
+    // Mantém os IDs enviados e o listener ativo caso o moderador aprove um vídeo anterior
+    const keptIds = state.enigma2SubmissionIds.slice();
+    const keptRejected = state.lastRejectedSubmissionId;
     resetEnigma2();
+    state.enigma2SubmissionIds = keptIds;
+    state.lastRejectedSubmissionId = keptRejected;
+    saveProgress();
+
     ui.enigma2Feedback.textContent =
-      "❌ O moderador rejeitou o vídeo! Tem de se ver cada um a beber e o líquido a cair. Gravem outro!";
+      "❌ O moderador rejeitou o vídeo! Gravem outro (ou aguardem se o moderador mudar para Aprovado).";
     ui.enigma2Feedback.className = "feedback-banner error";
     ui.enigma2Feedback.classList.remove("hidden");
+    listenForEnigma2Approval();
   }
 }
 
-function listenForEnigma2Approval(submissionId) {
+function listenForEnigma2Approval() {
   stopEnigma2WaitListeners();
-  if (!supabaseClient || !submissionId) {
+  if (!supabaseClient || state.enigma2SubmissionIds.length === 0) {
     return;
   }
 
+  async function checkAllSubmissions() {
+    if (state.enigma2SubmissionIds.length === 0) {
+      return;
+    }
+    const res = await supabaseClient
+      .from(SUPABASE_CONFIG.table)
+      .select("id, status")
+      .in("id", state.enigma2SubmissionIds);
+
+    if (!res.error && res.data) {
+      handleEnigma2RowsUpdate(res.data);
+    }
+  }
+
+  checkAllSubmissions();
+
   state.enigma2WaitChannel = supabaseClient
-    .channel("submission-" + submissionId)
+    .channel("submissions-" + state.enigma2SubmissionIds[0])
     .on(
       "postgres_changes",
       {
         event: "UPDATE",
         schema: "public",
-        table: SUPABASE_CONFIG.table,
-        filter: "id=eq." + submissionId
+        table: SUPABASE_CONFIG.table
       },
       function (payload) {
-        if (payload.new && payload.new.status) {
-          handleEnigma2ModDecision(payload.new.status);
+        if (
+          payload.new &&
+          state.enigma2SubmissionIds.includes(payload.new.id)
+        ) {
+          checkAllSubmissions();
         }
       }
     )
     .subscribe();
 
-  state.enigma2PollTimer = setInterval(async function () {
-    const res = await supabaseClient
-      .from(SUPABASE_CONFIG.table)
-      .select("status")
-      .eq("id", submissionId)
-      .single();
-
-    if (!res.error && res.data && res.data.status) {
-      handleEnigma2ModDecision(res.data.status);
-    }
-  }, 3000);
+  state.enigma2PollTimer = setInterval(checkAllSubmissions, 3000);
 }
 
 /* =========================================================
@@ -1766,6 +1801,86 @@ function initModeratorMode() {
   initPlayerDistractionListener();
 }
 
+function updateModVideoCardStatus(card, status) {
+  card.className = "mod-video-card status-" + status;
+
+  const statusLabel =
+    status === "approved"
+      ? "Aprovado"
+      : status === "rejected"
+      ? "Rejeitado"
+      : "Pendente";
+
+  const pill = card.querySelector(".mod-status-pill");
+  if (pill) {
+    pill.className = "mod-status-pill " + status;
+    pill.textContent = statusLabel;
+  }
+
+  const switchBtns = card.querySelectorAll(".mod-switch-btn");
+  switchBtns.forEach(function (btn) {
+    const btnStatus = btn.getAttribute("data-switch-status");
+    btn.className = "mod-switch-btn";
+    if (btnStatus === status) {
+      btn.classList.add("is-active-" + status);
+    }
+  });
+}
+
+function createModVideoCard(row) {
+  const card = document.createElement("div");
+  card.setAttribute("data-submission-id", row.id);
+
+  const top = document.createElement("div");
+  top.className = "mod-video-top";
+
+  const name = document.createElement("span");
+  name.className = "mod-team-name";
+  name.textContent = row.team_name;
+
+  const pill = document.createElement("span");
+  pill.className = "mod-status-pill";
+
+  top.appendChild(name);
+  top.appendChild(pill);
+
+  const video = document.createElement("video");
+  video.className = "mod-video-player";
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.src = row.video_url;
+
+  const actions = document.createElement("div");
+  actions.className = "mod-decision-row";
+
+  const switchOptions = [
+    { status: "rejected", text: "❌ Rejeitado" },
+    { status: "pending", text: "⏳ Pendente" },
+    { status: "approved", text: "✅ Aprovado" }
+  ];
+
+  switchOptions.forEach(function (opt) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mod-switch-btn";
+    btn.setAttribute("data-switch-status", opt.status);
+    btn.textContent = opt.text;
+    btn.addEventListener("click", function () {
+      updateModVideoCardStatus(card, opt.status);
+      moderateSubmission(row.id, opt.status);
+    });
+    actions.appendChild(btn);
+  });
+
+  card.appendChild(top);
+  card.appendChild(video);
+  card.appendChild(actions);
+
+  updateModVideoCardStatus(card, row.status);
+  return card;
+}
+
 async function loadModeratorSubmissions() {
   if (!supabaseClient || !ui.modVideosList) {
     return;
@@ -1778,8 +1893,10 @@ async function loadModeratorSubmissions() {
     .limit(25);
 
   if (res.error) {
-    ui.modVideosList.innerHTML =
-      '<p class="mod-empty-text">Erro ao carregar vídeos do Supabase.</p>';
+    if (ui.modVideosList.children.length === 0) {
+      ui.modVideosList.innerHTML =
+        '<p class="mod-empty-text">Erro ao carregar vídeos do Supabase.</p>';
+    }
     return;
   }
 
@@ -1798,66 +1915,24 @@ async function loadModeratorSubmissions() {
     return;
   }
 
-  ui.modVideosList.innerHTML = "";
-  rows.forEach(function (row) {
-    const card = document.createElement("div");
-    card.className = "mod-video-card status-" + row.status;
+  const emptyMsg = ui.modVideosList.querySelector(".mod-empty-text");
+  if (emptyMsg) {
+    emptyMsg.remove();
+  }
 
-    const top = document.createElement("div");
-    top.className = "mod-video-top";
-
-    const name = document.createElement("span");
-    name.className = "mod-team-name";
-    name.textContent = row.team_name;
-
-    const statusLabel =
-      row.status === "approved"
-        ? "Aprovado"
-        : row.status === "rejected"
-        ? "Rejeitado"
-        : "Pendente";
-
-    const pill = document.createElement("span");
-    pill.className = "mod-status-pill " + row.status;
-    pill.textContent = statusLabel;
-
-    top.appendChild(name);
-    top.appendChild(pill);
-
-    const video = document.createElement("video");
-    video.className = "mod-video-player";
-    video.controls = true;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.src = row.video_url;
-
-    const actions = document.createElement("div");
-    actions.className = "mod-decision-row";
-
-    const approveBtn = document.createElement("button");
-    approveBtn.type = "button";
-    approveBtn.className = "btn-mod-approve";
-    approveBtn.textContent = "✅ Aprovar";
-    approveBtn.addEventListener("click", function () {
-      moderateSubmission(row.id, "approved");
-    });
-
-    const rejectBtn = document.createElement("button");
-    rejectBtn.type = "button";
-    rejectBtn.className = "btn-mod-reject";
-    rejectBtn.textContent = "❌ Rejeitar";
-    rejectBtn.addEventListener("click", function () {
-      moderateSubmission(row.id, "rejected");
-    });
-
-    actions.appendChild(approveBtn);
-    actions.appendChild(rejectBtn);
-
-    card.appendChild(top);
-    card.appendChild(video);
-    card.appendChild(actions);
-    ui.modVideosList.appendChild(card);
-  });
+  // Atualiza cards existentes sem recriar <video> (evita que o vídeo recomece)
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    const existingCard = ui.modVideosList.querySelector(
+      '[data-submission-id="' + row.id + '"]'
+    );
+    if (existingCard) {
+      updateModVideoCardStatus(existingCard, row.status);
+    } else {
+      const newCard = createModVideoCard(row);
+      ui.modVideosList.insertBefore(newCard, ui.modVideosList.firstChild);
+    }
+  }
 }
 
 async function moderateSubmission(submissionId, newStatus) {
@@ -2883,6 +2958,7 @@ function saveProgress() {
       enigma2Solved: state.enigma2Solved,
       enigma3Solved: state.enigma3Solved,
       enigma2SubmissionId: state.enigma2SubmissionId,
+      enigma2SubmissionIds: state.enigma2SubmissionIds,
       enigma2TeamName: ui.enigma2TeamName ? ui.enigma2TeamName.value : ""
     };
     localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
@@ -2921,6 +2997,11 @@ function restoreProgress() {
       if (saved.enigma2TeamName && ui.enigma2TeamName) {
         ui.enigma2TeamName.value = saved.enigma2TeamName;
       }
+      if (Array.isArray(saved.enigma2SubmissionIds)) {
+        state.enigma2SubmissionIds = saved.enigma2SubmissionIds;
+      } else if (saved.enigma2SubmissionId) {
+        state.enigma2SubmissionIds = [saved.enigma2SubmissionId];
+      }
       if (saved.enigma2SubmissionId && !state.enigma2Solved) {
         state.enigma2SubmissionId = saved.enigma2SubmissionId;
         ui.enigma2TeamName.disabled = true;
@@ -2929,10 +3010,11 @@ function restoreProgress() {
         ui.enigma2WaitingBox.classList.remove("hidden");
         ui.enigma2StatusPill.textContent = "Aguarda Moderador";
         showScreen("enigma2");
-        listenForEnigma2Approval(saved.enigma2SubmissionId);
+        listenForEnigma2Approval();
         return;
       }
       showScreen("enigma2");
+      listenForEnigma2Approval();
       return;
     }
 
