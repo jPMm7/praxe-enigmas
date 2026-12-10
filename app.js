@@ -3185,7 +3185,7 @@ function getCurrentEnigmaLabel() {
     enigma2: "Desafio #02 (Vídeo Shot)",
     enigma3: "Enigma #03 (QR Code)",
     enigma4: "Enigma #04 (Mensagem)",
-    enigma5: "Enigma #05 (Pen USB)"
+    enigma5: "Enigma #05 (Pica-pau Amarelo)"
   };
   return map[state.currentScreen] || "Atividade";
 }
