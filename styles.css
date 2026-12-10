@@ -1150,6 +1150,61 @@ body {
 }
 
 /* =========================================================
+   PAINEL DE DISTRAÇÕES E POP-UP NOS JOGADORES
+   ========================================================= */
+.mod-distraction-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #040c09;
+  border: 1.5px solid rgba(245, 204, 108, 0.35);
+}
+
+.distraction-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(3, 10, 7, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: fadeSlideUp 0.22s ease;
+}
+
+.distraction-popup-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card-bg);
+  border: 2px solid var(--accent-gold);
+  border-radius: 24px;
+  padding: 18px 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.distraction-popup-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fffaf0;
+}
+
+.distraction-popup-img {
+  width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+  border-radius: 16px;
+  background: #040c09;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* =========================================================
    BARRA DE TESTAGEM RÁPIDA (STEPS)
    ========================================================= */
 .dev-step-bar {

@@ -5,7 +5,9 @@ const SUPABASE_CONFIG = {
   url: "https://wmkznagktsbrxfxndkbo.supabase.co",
   publishableKey: "sb_publishable_jsgTUlB7ThyosAD0KP-ffw_pcQv4cqG",
   bucket: "shot-videos",
-  table: "video_submissions"
+  table: "video_submissions",
+  distractionsBucket: "distraction-images",
+  distractionsTable: "distractions"
 };
 
 const supabaseClient =
@@ -176,6 +178,20 @@ const ui = {
   modVideosPanel: document.getElementById("mod-videos-panel"),
   btnRefreshModVideos: document.getElementById("btn-refresh-mod-videos"),
   modVideosList: document.getElementById("mod-videos-list"),
+
+  btnToggleDistractionPanel: document.getElementById("btn-toggle-distraction-panel"),
+  modDistractionPanel: document.getElementById("mod-distraction-panel"),
+  modDistractionTitle: document.getElementById("mod-distraction-title"),
+  inputDistractionImage: document.getElementById("input-distraction-image"),
+  btnPickDistractionImage: document.getElementById("btn-pick-distraction-image"),
+  modDistractionPreview: document.getElementById("mod-distraction-preview"),
+  btnSendDistraction: document.getElementById("btn-send-distraction"),
+  modDistractionFeedback: document.getElementById("mod-distraction-feedback"),
+
+  distractionPopupOverlay: document.getElementById("distraction-popup-overlay"),
+  distractionPopupTitle: document.getElementById("distraction-popup-title"),
+  distractionPopupImg: document.getElementById("distraction-popup-img"),
+  btnCloseDistractionPopup: document.getElementById("btn-close-distraction-popup"),
   inputVideoRecord: document.getElementById("input-video-record"),
   inputVideoUpload: document.getElementById("input-video-upload"),
   btnRecordVideo: document.getElementById("btn-record-video"),
@@ -208,6 +224,12 @@ const state = {
   enigma2WaitChannel: null,
   enigma2PollTimer: null,
   modRealtimeChannel: null,
+  distractionFile: null,
+  distractionPreviewUrl: null,
+  distractionSending: false,
+  distractionChannel: null,
+  distractionPollTimer: null,
+  lastSeenDistractionId: null,
   enigma3Solved: false,
   qrScanning: false,
   qrStream: null,
@@ -1649,6 +1671,7 @@ function initModeratorMode() {
       ui.testModeWrapper.classList.remove("hidden");
     }
     initModeratorVideoInbox();
+    initModeratorDistractionPanel();
     return;
   }
 
@@ -1662,6 +1685,11 @@ function initModeratorMode() {
   if (ui.modVideosPanel) {
     ui.modVideosPanel.remove();
   }
+  if (ui.modDistractionPanel) {
+    ui.modDistractionPanel.remove();
+  }
+
+  initPlayerDistractionListener();
 }
 
 async function loadModeratorSubmissions() {
@@ -1804,6 +1832,183 @@ function initModeratorVideoInbox() {
       }
     )
     .subscribe();
+}
+
+/* =========================================================
+   PAINEL DE DISTRAÇÕES (MOD) E POP-UP (JOGADORES)
+   ========================================================= */
+function initModeratorDistractionPanel() {
+  if (
+    !supabaseClient ||
+    !ui.btnToggleDistractionPanel ||
+    !ui.modDistractionPanel
+  ) {
+    return;
+  }
+
+  ui.btnToggleDistractionPanel.addEventListener("click", function () {
+    ui.modDistractionPanel.classList.toggle("hidden");
+  });
+
+  ui.btnPickDistractionImage.addEventListener("click", function () {
+    ui.inputDistractionImage.click();
+  });
+
+  ui.inputDistractionImage.addEventListener("change", function (event) {
+    const file = event.target.files[0];
+    if (!file) {
+      return;
+    }
+
+    if (state.distractionPreviewUrl) {
+      URL.revokeObjectURL(state.distractionPreviewUrl);
+    }
+
+    state.distractionFile = file;
+    state.distractionPreviewUrl = URL.createObjectURL(file);
+    ui.modDistractionPreview.src = state.distractionPreviewUrl;
+    ui.modDistractionPreview.classList.remove("hidden");
+    ui.btnSendDistraction.classList.remove("hidden");
+    ui.modDistractionFeedback.classList.add("hidden");
+  });
+
+  ui.btnSendDistraction.addEventListener("click", function () {
+    sendDistractionPopup();
+  });
+}
+
+async function sendDistractionPopup() {
+  if (state.distractionSending || !state.distractionFile || !supabaseClient) {
+    return;
+  }
+
+  state.distractionSending = true;
+  ui.btnSendDistraction.disabled = true;
+  ui.btnSendDistraction.textContent = "⏳ A enviar pop-up...";
+  ui.modDistractionFeedback.classList.add("hidden");
+
+  try {
+    const file = state.distractionFile;
+    const title = ui.modDistractionTitle.value.trim();
+    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+    const filePath =
+      Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+    const uploadRes = await supabaseClient.storage
+      .from(SUPABASE_CONFIG.distractionsBucket)
+      .upload(filePath, file, {
+        contentType: file.type || "image/jpeg",
+        upsert: false
+      });
+
+    if (uploadRes.error) {
+      throw uploadRes.error;
+    }
+
+    const publicUrlRes = supabaseClient.storage
+      .from(SUPABASE_CONFIG.distractionsBucket)
+      .getPublicUrl(filePath);
+
+    const insertRes = await supabaseClient
+      .from(SUPABASE_CONFIG.distractionsTable)
+      .insert({
+        title: title,
+        image_url: publicUrlRes.data.publicUrl
+      });
+
+    if (insertRes.error) {
+      throw insertRes.error;
+    }
+
+    state.distractionSending = false;
+    ui.btnSendDistraction.disabled = false;
+    ui.btnSendDistraction.textContent = "💥 Mandar Pop-Up Agora!";
+    ui.modDistractionFeedback.textContent =
+      "🎭 Pop-up enviado! Apareceu nos telemóveis dos jogadores!";
+    ui.modDistractionFeedback.className = "feedback-banner success";
+    ui.modDistractionFeedback.classList.remove("hidden");
+  } catch (err) {
+    state.distractionSending = false;
+    ui.btnSendDistraction.disabled = false;
+    ui.btnSendDistraction.textContent = "💥 Mandar Pop-Up Agora!";
+    ui.modDistractionFeedback.textContent =
+      "❌ Erro ao enviar distração. Tenta novamente!";
+    ui.modDistractionFeedback.className = "feedback-banner error";
+    ui.modDistractionFeedback.classList.remove("hidden");
+  }
+}
+
+function showPlayerDistractionPopup(row) {
+  if (!row || !row.image_url || row.id === state.lastSeenDistractionId) {
+    return;
+  }
+
+  state.lastSeenDistractionId = row.id;
+  vibrateDevice([120, 60, 120, 60, 180]);
+  playLockTickSound();
+
+  if (row.title && row.title.trim()) {
+    ui.distractionPopupTitle.textContent = row.title.trim();
+    ui.distractionPopupTitle.classList.remove("hidden");
+  } else {
+    ui.distractionPopupTitle.classList.add("hidden");
+  }
+
+  ui.distractionPopupImg.src = row.image_url;
+  ui.distractionPopupOverlay.classList.remove("hidden");
+}
+
+async function initPlayerDistractionListener() {
+  if (!supabaseClient || !ui.distractionPopupOverlay) {
+    return;
+  }
+
+  if (ui.btnCloseDistractionPopup) {
+    ui.btnCloseDistractionPopup.addEventListener("click", function () {
+      ui.distractionPopupOverlay.classList.add("hidden");
+    });
+  }
+
+  // Guarda o último ID existente ao abrir a página para não mostrar distrações antigas
+  const latestRes = await supabaseClient
+    .from(SUPABASE_CONFIG.distractionsTable)
+    .select("id")
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (!latestRes.error && latestRes.data && latestRes.data.length > 0) {
+    state.lastSeenDistractionId = latestRes.data[0].id;
+  }
+
+  state.distractionChannel = supabaseClient
+    .channel("player-distractions")
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: SUPABASE_CONFIG.distractionsTable
+      },
+      function (payload) {
+        if (payload.new) {
+          showPlayerDistractionPopup(payload.new);
+        }
+      }
+    )
+    .subscribe();
+
+  state.distractionPollTimer = setInterval(async function () {
+    const res = await supabaseClient
+      .from(SUPABASE_CONFIG.distractionsTable)
+      .select("id, title, image_url")
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (!res.error && res.data && res.data.length > 0) {
+      showPlayerDistractionPopup(res.data[0]);
+    }
+  }, 4000);
 }
 
 initModeratorMode();
