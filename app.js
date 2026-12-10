@@ -8,7 +8,8 @@ const SUPABASE_CONFIG = {
   table: "video_submissions",
   distractionsBucket: "distraction-images",
   distractionsTable: "distractions",
-  dismissalsTable: "distraction_dismissals"
+  dismissalsTable: "distraction_dismissals",
+  miniPresetsTable: "mini_presets"
 };
 
 const supabaseClient =
@@ -1929,25 +1930,97 @@ function saveMiniPresets() {
   } catch (err) {}
 }
 
+async function syncMiniPresetsFromSupabase() {
+  if (!supabaseClient) {
+    return;
+  }
+
+  // Migra quaisquer mini pop-ups locais antigos para o Supabase (universais)
+  const localCustoms = state.miniPresets.filter(function (p) {
+    return (
+      p.id &&
+      p.id.startsWith("custom-") &&
+      !p.file &&
+      p.imageUrl &&
+      !p.imageUrl.startsWith("blob:")
+    );
+  });
+
+  if (localCustoms.length > 0) {
+    await supabaseClient
+      .from(SUPABASE_CONFIG.miniPresetsTable)
+      .upsert(
+        localCustoms.map(function (p) {
+          return {
+            id: p.id,
+            label: p.label,
+            text: p.text || "",
+            image_url: p.imageUrl
+          };
+        }),
+        { onConflict: "id", ignoreDuplicates: true }
+      );
+  }
+
+  const res = await supabaseClient
+    .from(SUPABASE_CONFIG.miniPresetsTable)
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (!res.error && Array.isArray(res.data)) {
+    state.miniPresets = res.data.map(function (row) {
+      return {
+        id: row.id,
+        label: row.label,
+        text: row.text || "",
+        imageUrl: row.image_url,
+        file: null
+      };
+    });
+    saveMiniPresets();
+    renderMiniPresetsList();
+  }
+}
+
 function loadMiniPresets() {
   try {
     const raw = localStorage.getItem(MINI_PRESETS_STORAGE_KEY);
-    if (!raw) {
-      return;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      state.miniPresets = parsed.map(function (p) {
-        return {
-          id: p.id,
-          label: p.label,
-          text: p.text || "",
-          imageUrl: p.imageUrl,
-          file: null
-        };
-      });
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        state.miniPresets = parsed.map(function (p) {
+          return {
+            id: p.id,
+            label: p.label,
+            text: p.text || "",
+            imageUrl: p.imageUrl,
+            file: null
+          };
+        });
+      }
     }
   } catch (err) {}
+
+  syncMiniPresetsFromSupabase();
+
+  if (supabaseClient) {
+    try {
+      supabaseClient
+        .channel("mod-mini-presets")
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: SUPABASE_CONFIG.miniPresetsTable
+          },
+          function () {
+            syncMiniPresetsFromSupabase();
+          }
+        )
+        .subscribe();
+    } catch (err) {}
+  }
 }
 
 function openMiniPresetEditor(preset) {
@@ -2223,6 +2296,14 @@ function initModeratorDistractionPanel() {
         newPreset.imageUrl = publicUrlRes.data.publicUrl;
         newPreset.file = null;
         URL.revokeObjectURL(blobUrl);
+
+        await supabaseClient.from(SUPABASE_CONFIG.miniPresetsTable).upsert({
+          id: newPreset.id,
+          label: newPreset.label,
+          text: newPreset.text,
+          image_url: newPreset.imageUrl
+        });
+
         saveMiniPresets();
         renderMiniPresetsList();
       } catch (err) {
@@ -2235,7 +2316,7 @@ function initModeratorDistractionPanel() {
   }
 
   if (ui.btnSaveMiniEdit) {
-    ui.btnSaveMiniEdit.addEventListener("click", function () {
+    ui.btnSaveMiniEdit.addEventListener("click", async function () {
       const target = state.miniPresets.find(function (p) {
         return p.id === state.editingMiniPresetId;
       });
@@ -2252,21 +2333,36 @@ function initModeratorDistractionPanel() {
       saveMiniPresets();
       closeMiniPresetEditor();
       renderMiniPresetsList();
+
+      if (supabaseClient) {
+        await supabaseClient
+          .from(SUPABASE_CONFIG.miniPresetsTable)
+          .update({ label: target.label, text: target.text })
+          .eq("id", target.id);
+      }
     });
   }
 
   if (ui.btnDeleteMiniPreset) {
-    ui.btnDeleteMiniPreset.addEventListener("click", function () {
+    ui.btnDeleteMiniPreset.addEventListener("click", async function () {
+      const deletingId = state.editingMiniPresetId;
       state.miniPresets = state.miniPresets.filter(function (p) {
-        return p.id !== state.editingMiniPresetId;
+        return p.id !== deletingId;
       });
-      if (state.selectedMiniPresetId === state.editingMiniPresetId) {
+      if (state.selectedMiniPresetId === deletingId) {
         state.selectedMiniPresetId =
           state.miniPresets.length > 0 ? state.miniPresets[0].id : null;
       }
       saveMiniPresets();
       closeMiniPresetEditor();
       renderMiniPresetsList();
+
+      if (supabaseClient && deletingId) {
+        await supabaseClient
+          .from(SUPABASE_CONFIG.miniPresetsTable)
+          .delete()
+          .eq("id", deletingId);
+      }
     });
   }
 
