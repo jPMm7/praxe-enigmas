@@ -1862,11 +1862,25 @@ function createModVideoCard(row) {
   name.className = "mod-team-name";
   name.textContent = row.team_name;
 
+  const rightGroup = document.createElement("div");
+  rightGroup.className = "mod-video-header-right";
+
   const pill = document.createElement("span");
   pill.className = "mod-status-pill";
 
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.className = "btn-mod-delete-video";
+  deleteBtn.textContent = "🗑️ Eliminar";
+  deleteBtn.addEventListener("click", function () {
+    deleteSubmission(row, card);
+  });
+
+  rightGroup.appendChild(pill);
+  rightGroup.appendChild(deleteBtn);
+
   top.appendChild(name);
-  top.appendChild(pill);
+  top.appendChild(rightGroup);
 
   const video = document.createElement("video");
   video.className = "mod-video-player";
@@ -1944,6 +1958,18 @@ async function loadModeratorSubmissions() {
     emptyMsg.remove();
   }
 
+  // Remove cards que já foram eliminados por outro moderador
+  const activeIds = rows.map(function (r) {
+    return r.id;
+  });
+  ui.modVideosList
+    .querySelectorAll("[data-submission-id]")
+    .forEach(function (card) {
+      if (!activeIds.includes(card.getAttribute("data-submission-id"))) {
+        card.remove();
+      }
+    });
+
   // Atualiza cards existentes sem recriar <video> (evita que o vídeo recomece)
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
@@ -1967,6 +1993,29 @@ async function moderateSubmission(submissionId, newStatus) {
     .from(SUPABASE_CONFIG.table)
     .update({ status: newStatus })
     .eq("id", submissionId);
+
+  loadModeratorSubmissions();
+}
+
+async function deleteSubmission(row, card) {
+  if (!supabaseClient || !row) {
+    return;
+  }
+
+  if (card) {
+    card.remove();
+  }
+
+  await supabaseClient
+    .from(SUPABASE_CONFIG.table)
+    .delete()
+    .eq("id", row.id);
+
+  if (row.video_path) {
+    await supabaseClient.storage
+      .from(SUPABASE_CONFIG.bucket)
+      .remove([row.video_path]);
+  }
 
   loadModeratorSubmissions();
 }
