@@ -34,6 +34,11 @@ const ENIGMAS = {
     question: "No local da pista há uma mensagem escondida. Decifrem-na e escrevam a resposta abaixo!",
     answer: "BOLA",
     clue: "Pista do próximo enigma (podes personalizar a resposta e pista no ficheiro app.js!)."
+  },
+  enigma5: {
+    id: 5,
+    question: "Enigma #05 (Em Construção)",
+    clue: ""
   }
 };
 
@@ -59,7 +64,8 @@ const screens = {
   enigma3: document.getElementById("screen-enigma-3"),
   clue3: document.getElementById("screen-clue-3"),
   enigma4: document.getElementById("screen-enigma-4"),
-  clue4: document.getElementById("screen-clue-4")
+  clue4: document.getElementById("screen-clue-4"),
+  enigma5: document.getElementById("screen-enigma-5")
 };
 
 const ui = {
@@ -115,6 +121,8 @@ const ui = {
   btnSubmitEnigma4: document.getElementById("btn-submit-enigma-4"),
   enigma4Feedback: document.getElementById("enigma-4-feedback"),
   clue4Text: document.getElementById("clue-4-text"),
+  btnGotoEnigma5: document.getElementById("btn-goto-enigma-5"),
+  btnBackToStart5: document.getElementById("btn-back-to-start-5"),
 
   btnOpenQrScanner: document.getElementById("btn-open-qr-scanner"),
   btnCloseQrScanner: document.getElementById("btn-close-qr-scanner"),
@@ -262,11 +270,12 @@ function showScreen(screenKey) {
   state.currentScreen = screenKey;
 
   if (screenKey === "intro" || screenKey === "enigma1") {
-    ui.progressBadge.textContent = "ENIGMA 1 DE 4";
+    ui.progressBadge.textContent = "ENIGMA 1 DE 5";
     ui.progressDots[0].className = "dot active";
     ui.progressDots[1].className = "dot";
     ui.progressDots[2].className = "dot";
     ui.progressDots[3].className = "dot";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "clue1") {
@@ -275,14 +284,16 @@ function showScreen(screenKey) {
     ui.progressDots[1].className = "dot active";
     ui.progressDots[2].className = "dot";
     ui.progressDots[3].className = "dot";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "enigma2") {
-    ui.progressBadge.textContent = "DESAFIO 2 DE 4";
+    ui.progressBadge.textContent = "DESAFIO 2 DE 5";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot active";
     ui.progressDots[2].className = "dot";
     ui.progressDots[3].className = "dot";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "clue2") {
@@ -291,14 +302,16 @@ function showScreen(screenKey) {
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot active";
     ui.progressDots[3].className = "dot";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "enigma3") {
-    ui.progressBadge.textContent = "ENIGMA 3 DE 4";
+    ui.progressBadge.textContent = "ENIGMA 3 DE 5";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot active";
     ui.progressDots[3].className = "dot";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "clue3") {
@@ -307,14 +320,16 @@ function showScreen(screenKey) {
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot done";
     ui.progressDots[3].className = "dot active";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "enigma4") {
-    ui.progressBadge.textContent = "ENIGMA 4 DE 4";
+    ui.progressBadge.textContent = "ENIGMA 4 DE 5";
     ui.progressDots[0].className = "dot done";
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot done";
     ui.progressDots[3].className = "dot active";
+    ui.progressDots[4].className = "dot";
   }
 
   if (screenKey === "clue4") {
@@ -323,6 +338,16 @@ function showScreen(screenKey) {
     ui.progressDots[1].className = "dot done";
     ui.progressDots[2].className = "dot done";
     ui.progressDots[3].className = "dot done";
+    ui.progressDots[4].className = "dot active";
+  }
+
+  if (screenKey === "enigma5") {
+    ui.progressBadge.textContent = "ENIGMA 5 DE 5";
+    ui.progressDots[0].className = "dot done";
+    ui.progressDots[1].className = "dot done";
+    ui.progressDots[2].className = "dot done";
+    ui.progressDots[3].className = "dot done";
+    ui.progressDots[4].className = "dot active";
   }
 
   updateDevStepBar(screenKey);
@@ -349,7 +374,8 @@ function updateDevStepBar(screenKey) {
         screenKey === "enigma3" ||
         screenKey === "clue3" ||
         screenKey === "enigma4" ||
-        screenKey === "clue4"
+        screenKey === "clue4" ||
+        screenKey === "enigma5"
       ) {
         btn.classList.add("done");
       }
@@ -358,7 +384,12 @@ function updateDevStepBar(screenKey) {
     if (step === "3") {
       if (screenKey === "enigma3") {
         btn.classList.add("active");
-      } else if (screenKey === "clue3" || screenKey === "enigma4" || screenKey === "clue4") {
+      } else if (
+        screenKey === "clue3" ||
+        screenKey === "enigma4" ||
+        screenKey === "clue4" ||
+        screenKey === "enigma5"
+      ) {
         btn.classList.add("done");
       }
     }
@@ -366,9 +397,13 @@ function updateDevStepBar(screenKey) {
     if (step === "4") {
       if (screenKey === "enigma4") {
         btn.classList.add("active");
-      } else if (screenKey === "clue4") {
+      } else if (screenKey === "clue4" || screenKey === "enigma5") {
         btn.classList.add("done");
       }
+    }
+
+    if (step === "5" && screenKey === "enigma5") {
+      btn.classList.add("active");
     }
   });
 }
@@ -957,6 +992,7 @@ function resetEnigma4() {
   ui.btnToggleBraille.textContent = "📖 Dicionário de Ajuda";
   ui.enigma4Feedback.classList.add("hidden");
   ui.enigma4Feedback.className = "feedback-banner hidden";
+  ui.btnGotoEnigma5.classList.add("hidden");
 }
 
 function submitEnigma4Answer() {
@@ -966,6 +1002,7 @@ function submitEnigma4Answer() {
     "😂 A app tá-se a cagar para o que vocês escrevem aqui — têm é de encontrar o próximo spot!";
   ui.enigma4Feedback.className = "feedback-banner error";
   ui.enigma4Feedback.classList.remove("hidden");
+  ui.btnGotoEnigma5.classList.remove("hidden");
 }
 
 /* =========================================================
@@ -1092,10 +1129,21 @@ ui.devStepButtons.forEach(function (btn) {
       stopQrScanner();
       if (state.currentScreen === "enigma4") {
         playSuccessSound();
-        showScreen("clue4");
+        showScreen("enigma5");
       } else {
         resetEnigma4();
         showScreen("enigma4");
+      }
+      return;
+    }
+
+    if (targetStep === "5") {
+      stopEnigma1Loop();
+      stopQrScanner();
+      if (state.currentScreen === "enigma5") {
+        playSuccessSound();
+      } else {
+        showScreen("enigma5");
       }
     }
   });
@@ -1161,6 +1209,16 @@ ui.btnReplayEnigma4.addEventListener("click", function () {
 });
 
 ui.btnBackToStart4.addEventListener("click", function () {
+  stopEnigma1Loop();
+  stopQrScanner();
+  showScreen("intro");
+});
+
+ui.btnGotoEnigma5.addEventListener("click", function () {
+  showScreen("enigma5");
+});
+
+ui.btnBackToStart5.addEventListener("click", function () {
   stopEnigma1Loop();
   stopQrScanner();
   showScreen("intro");

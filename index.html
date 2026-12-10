@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body class="theme-christmas">
   <!-- Fundo de Neve -->
@@ -30,12 +30,13 @@
   <main class="app-shell">
     <!-- Barra de Progresso dos Enigmas -->
     <header class="top-bar">
-      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 4</div>
+      <div class="progress-badge" id="progress-badge">ENIGMA 1 DE 5</div>
       <div class="progress-dots" id="progress-dots">
         <span class="dot active" data-step="1"></span>
         <span class="dot" data-step="2"></span>
         <span class="dot" data-step="3"></span>
         <span class="dot" data-step="4"></span>
+        <span class="dot" data-step="5"></span>
       </div>
     </header>
 
@@ -468,6 +469,10 @@
         </div>
 
         <div class="feedback-banner hidden" id="enigma-4-feedback"></div>
+
+        <button type="button" id="btn-goto-enigma-5" class="btn-primary hidden">
+          🔓 Abrir Enigma #05
+        </button>
       </div>
     </section>
 
@@ -499,6 +504,28 @@
       </div>
     </section>
 
+    <!-- ========================================== -->
+    <!-- ECRÃ 5: ENIGMA 5 (EM CONSTRUÇÃO)           -->
+    <!-- ========================================== -->
+    <section id="screen-enigma-5" class="screen">
+      <div class="card christmas-card">
+        <div class="enigma-header">
+          <span class="enigma-tag">🔐 ENIGMA #05</span>
+          <span class="sensor-pill">Em Construção</span>
+        </div>
+
+        <div class="ornament-icon" aria-hidden="true">🧭</div>
+        <h2 class="title">Enigma #05</h2>
+        <p class="subtitle">
+          Chegaste à quinta etapa da atividade! Quando quiserem adicionar o próximo desafio, basta configurar o ecrã #05.
+        </p>
+
+        <button id="btn-back-to-start-5" class="btn-secondary">
+          🏠 Voltar ao Início
+        </button>
+      </div>
+    </section>
+
     <!-- Barra rápida de testagem entre steps -->
     <nav class="dev-step-bar" aria-label="Atalhos de testagem">
       <span class="dev-step-label">TESTE</span>
@@ -507,12 +534,13 @@
         <button type="button" class="dev-step-btn" data-dev-step="2">2</button>
         <button type="button" class="dev-step-btn" data-dev-step="3">3</button>
         <button type="button" class="dev-step-btn" data-dev-step="4">4</button>
+        <button type="button" class="dev-step-btn" data-dev-step="5">5</button>
       </div>
       <span class="dev-step-hint">Atual = passa</span>
     </nav>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
